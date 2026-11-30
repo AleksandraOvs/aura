@@ -117,9 +117,9 @@ class PWQB_Products
             'tax_query'              => $tax_query,
         ]);
 
-        error_log('PWQB DEBUG categories: ' . print_r($category_groups, true));
-        error_log('PWQB DEBUG products count: ' . count($products));
-        error_log('PWQB DEBUG products IDs: ' . print_r($products, true));
+        error_log('PWQB ATTR: category groups — ' . print_r($category_groups, true));
+        error_log('PWQB ATTR: products count — ' . count($products));
+        error_log('PWQB ATTR: products IDs — ' . print_r($products, true));
 
         if (empty($products)) {
             wp_send_json_success([
