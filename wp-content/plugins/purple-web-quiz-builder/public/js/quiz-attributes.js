@@ -110,4 +110,56 @@ window.PWQB.attributes = {
 
         return collected;
     },
+
+    /**
+ * Собирает ценовые ограничения выбранных ответов.
+ */
+    collectPrices(quiz, answers, path) {
+        const collected = [];
+
+        path.forEach((questionId) => {
+            const question = quiz.querySelector(
+                `[data-question-id="${questionId}"]`
+            );
+
+            if (!question) {
+                return;
+            }
+
+            const selectedAnswers = answers[questionId] || [];
+
+            selectedAnswers.forEach((answerId) => {
+                const answer = [
+                    ...question.querySelectorAll('[data-pwqb-frontend-answer]')
+                ].find((element) => {
+                    return element.dataset.answerId === answerId;
+                });
+
+                if (!answer || answer.dataset.priceFilter !== '1') {
+                    return;
+                }
+
+                const priceFrom = answer.dataset.priceFrom !== ''
+                    ? Number(answer.dataset.priceFrom)
+                    : null;
+
+                const priceTo = answer.dataset.priceTo !== ''
+                    ? Number(answer.dataset.priceTo)
+                    : null;
+
+                if (priceFrom === null && priceTo === null) {
+                    return;
+                }
+
+                collected.push({
+                    questionId,
+                    answerId,
+                    priceFrom,
+                    priceTo,
+                });
+            });
+        });
+
+        return collected;
+    },
 };

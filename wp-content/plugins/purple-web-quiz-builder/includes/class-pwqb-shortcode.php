@@ -381,6 +381,10 @@ class PWQB_Shortcode
 
                                     $answer_categories_json = wp_json_encode($answer_categories);
 
+                                    $price_filter = !empty($answer['price_filter']);
+
+                                    $price_from = $answer['price_from'] ?? '';
+                                    $price_to = $answer['price_to'] ?? '';
 
                                     $answer_image_id = absint($answer['image_id'] ?? 0);
 
@@ -400,7 +404,10 @@ class PWQB_Shortcode
                                         data-answer-id="<?php echo esc_attr($answer_id); ?>"
                                         data-next-question="<?php echo esc_attr($next_question); ?>"
                                         data-attributes="<?php echo esc_attr($answer_attributes_json); ?>"
-                                        data-categories="<?php echo esc_attr($answer_categories_json); ?>">
+                                        data-categories="<?php echo esc_attr($answer_categories_json); ?>"
+                                        data-price-filter="<?php echo $price_filter ? '1' : '0'; ?>"
+                                        data-price-from="<?php echo esc_attr($price_from); ?>"
+                                        data-price-to="<?php echo esc_attr($price_to); ?>">
                                         <?php
                                         echo self::render_image(
                                             $answer_image_id,

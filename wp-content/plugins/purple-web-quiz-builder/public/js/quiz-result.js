@@ -31,6 +31,12 @@ window.PWQB.result = {
             config.path
         );
 
+        const selectedPrices = PWQB.attributes.collectPrices(
+            config.quiz,
+            config.answers,
+            config.path
+        );
+
         config.quiz.dispatchEvent(
             new CustomEvent('pwqb:completed', {
                 bubbles: true,
@@ -39,8 +45,11 @@ window.PWQB.result = {
                     answers: { ...config.answers },
                     attributes: selectedAttributes,
                     categories: selectedCategories,
+                    prices: selectedPrices,
                 }
             })
         );
     },
+
+
 };

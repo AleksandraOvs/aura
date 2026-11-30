@@ -725,6 +725,12 @@ class PWQB_Builder
             ? array_map('absint', $answer['categories'])
             : [];
 
+        // Настройки фильтра по цене.
+        $price_filter = !empty($answer['price_filter']);
+        $price_from = $answer['price_from'] ?? '';
+        $price_to = $answer['price_to'] ?? '';
+
+
     ?>
         <div class="pwqb-answer" data-pwqb-answer>
 
@@ -865,6 +871,43 @@ class PWQB_Builder
                         data-pwqb-add-attribute>
                         Добавить критерий
                     </button>
+
+                    <div class="pwqb-answer__price">
+                        <label class="pwqb-price-filter__toggle">
+                            <input
+                                type="checkbox"
+                                value="1"
+                                data-field="price_filter"
+                                <?php checked($price_filter); ?>>
+                            <span>Фильтр по цене</span>
+                        </label>
+
+                        <div
+                            class="pwqb-answer__price-fields"
+                            data-pwqb-price-fields
+                            <?php echo $price_filter ? '' : 'hidden'; ?>>
+
+                            <label>
+                                От
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value="<?php echo esc_attr($price_from); ?>"
+                                    data-field="price_from">
+                            </label>
+
+                            <label>
+                                До
+                                <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value="<?php echo esc_attr($price_to); ?>"
+                                    data-field="price_to">
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
             </div>
@@ -1040,6 +1083,42 @@ class PWQB_Builder
                             data-pwqb-add-attribute>
                             Добавить критерий (по атрибуту)
                         </button>
+
+                        <div class="pwqb-answer__price">
+                            <label class="pwqb-price-filter__toggle">
+                                <input
+                                    type="checkbox"
+                                    value="1"
+                                    data-field="price_filter">
+                                <span>Фильтр по цене</span>
+                            </label>
+
+                            <div
+                                class="pwqb-answer__price-fields"
+                                data-pwqb-price-fields
+                                hidden>
+
+                                <label>
+                                    От
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        value=""
+                                        data-field="price_from">
+                                </label>
+
+                                <label>
+                                    До
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="0.01"
+                                        value=""
+                                        data-field="price_to">
+                                </label>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -1328,6 +1407,16 @@ class PWQB_Builder
 
                     $used_answer_ids[$answer_id] = true;
 
+                    $price_filter = isset($answer['price_filter']) && $answer['price_filter'] === '1';
+
+                    $price_from = isset($answer['price_from']) && $answer['price_from'] !== ''
+                        ? max(0, (float) str_replace(',', '.', $answer['price_from']))
+                        : '';
+
+                    $price_to = isset($answer['price_to']) && $answer['price_to'] !== ''
+                        ? max(0, (float) str_replace(',', '.', $answer['price_to']))
+                        : '';
+
                     $answers[] = [
                         'id'            => $answer_id,
                         'title'         => isset($answer['title'])
@@ -1341,7 +1430,10 @@ class PWQB_Builder
                             ? sanitize_key($answer['next_question'])
                             : '',
                         'attributes'    => $attributes,
-                        'categories' => $categories,
+                        'categories'    => $categories,
+                        'price_filter'  => $price_filter,
+                        'price_from'    => $price_from,
+                        'price_to'      => $price_to,
                     ];
                 }
             }

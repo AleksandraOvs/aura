@@ -1146,6 +1146,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     builder.addEventListener('change', (event) => {
+        // Переключение фильтра по цене.
+        if (event.target.matches('[data-field="price_filter"]')) {
+            const answer = event.target.closest('[data-pwqb-answer]');
+            const priceFields = answer?.querySelector('[data-pwqb-price-fields]');
+
+            if (priceFields) {
+                priceFields.hidden = !event.target.checked;
+            }
+        }
+
+        // Обновление атрибутов при изменении категорий квиза.
         if (event.target.matches('input[name="tax_input[product_cat][]"]')) {
             loadCategoryAttributes();
         }

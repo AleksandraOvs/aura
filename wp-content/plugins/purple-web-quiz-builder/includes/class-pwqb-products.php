@@ -176,6 +176,91 @@ class PWQB_Products
             ], 400);
         }
 
+        $prices = isset($_POST['prices'])
+            ? json_decode(wp_unslash($_POST['prices']), true)
+            : [];
+
+        if (!is_array($prices)) {
+            wp_send_json_error([
+                'message' => 'Некорректные ценовые ограничения.',
+            ], 400);
+        }
+
+        /*
+ * Группируем ценовые ограничения по вопросам.
+ * Внутри одного вопроса ограничения объединяются через OR,
+ * между вопросами — через AND.
+ */
+        $price_groups = [];
+
+        foreach ($prices as $price) {
+            if (!is_array($price)) {
+                continue;
+            }
+
+            $question_id = sanitize_key($price['questionId'] ?? '');
+
+            if ($question_id === '') {
+                continue;
+            }
+
+            $price_from = isset($price['priceFrom']) && is_numeric($price['priceFrom'])
+                ? max(0, (float) $price['priceFrom'])
+                : null;
+
+            $price_to = isset($price['priceTo']) && is_numeric($price['priceTo'])
+                ? max(0, (float) $price['priceTo'])
+                : null;
+
+            if ($price_from === null && $price_to === null) {
+                continue;
+            }
+
+            $range_query = [
+                'relation' => 'AND',
+            ];
+
+            if ($price_from !== null) {
+                $range_query[] = [
+                    'key'     => '_price',
+                    'value'   => $price_from,
+                    'compare' => '>=',
+                    'type'    => 'DECIMAL',
+                ];
+            }
+
+            if ($price_to !== null) {
+                $range_query[] = [
+                    'key'     => '_price',
+                    'value'   => $price_to,
+                    'compare' => '<=',
+                    'type'    => 'DECIMAL',
+                ];
+            }
+
+            $price_groups[$question_id][] = $range_query;
+        }
+
+        $meta_query = [];
+
+        foreach ($price_groups as $ranges) {
+            $meta_query[] = count($ranges) === 1
+                ? $ranges[0]
+                : array_merge(
+                    ['relation' => 'OR'],
+                    $ranges
+                );
+        }
+
+        if (count($meta_query) > 1) {
+            $meta_query['relation'] = 'AND';
+        }
+
+        // Отладка ценовых ограничений.
+        error_log('PWQB: полученные цены — ' . print_r($prices, true));
+        error_log('PWQB: сформированный meta_query — ' . print_r($meta_query, true));
+
+
         $categories = array_values(array_unique(array_filter(
             array_map('absint', $categories)
         )));
@@ -257,7 +342,7 @@ class PWQB_Products
          */
         $automatic_ids = [];
 
-        if ($remaining > 0 && !empty($tax_query)) {
+        if ($remaining > 0 && (!empty($tax_query) || !empty($meta_query))) {
 
             if (count($tax_query) > 1) {
                 $tax_query['relation'] = 'AND';
@@ -266,7 +351,7 @@ class PWQB_Products
             error_log('PWQB PRODUCTS: tax_query');
             error_log(print_r($tax_query, true));
 
-            $query = new WP_Query([
+            $query_args = [
                 'post_type'      => 'product',
                 'post_status'    => 'publish',
                 'posts_per_page' => $remaining,
@@ -276,8 +361,21 @@ class PWQB_Products
                     'title'      => 'ASC',
                 ],
                 'post__not_in'   => $priority_ids,
-                'tax_query'      => $tax_query,
-            ]);
+            ];
+
+            if (!empty($tax_query)) {
+                if (count($tax_query) > 1) {
+                    $tax_query['relation'] = 'AND';
+                }
+
+                $query_args['tax_query'] = $tax_query;
+            }
+
+            if (!empty($meta_query)) {
+                $query_args['meta_query'] = $meta_query;
+            }
+
+            $query = new WP_Query($query_args);
 
             error_log('PWQB PRODUCTS: найдено товаров — ' . $query->found_posts);
             error_log('PWQB PRODUCTS: ID товаров — ' . print_r(

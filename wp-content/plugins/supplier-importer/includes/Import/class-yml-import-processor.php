@@ -336,7 +336,8 @@ class Yml_Import_Processor
  * в глобальные атрибуты WooCommerce.
  */
             if (
-                in_array(
+                $this->session->get_process_attributes()
+                && in_array(
                     $product_data->get_supplier(),
                     ['citilux', 'lightstar'],
                     true

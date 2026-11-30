@@ -23,6 +23,8 @@ window.PWQB.products = {
             formData.append('quiz_id', event.detail.quizId);
             formData.append('attributes', JSON.stringify(event.detail.attributes));
             formData.append('categories', JSON.stringify(event.detail.categories));
+            formData.append('prices', JSON.stringify(event.detail.prices));
+            console.log('PWQB: выбранные ценовые ограничения', event.detail.prices);
 
             try {
                 const response = await fetch(PWQBQuiz.ajaxUrl, {

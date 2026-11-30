@@ -556,6 +556,51 @@
     flex: 0 0 auto;
 }
 
+/* Фильтр по цене */
+
+.pwqb-answer__price {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #e2e2e5;
+}
+
+.pwqb-price-filter__toggle {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 0 !important;
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.pwqb-price-filter__toggle input {
+    margin: 0;
+}
+
+.pwqb-answer__price-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.pwqb-answer__price-fields[hidden] {
+    display: none;
+}
+
+.pwqb-answer__price-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+    font-size: 13px;
+}
+
+.pwqb-answer__price-fields input {
+    width: 110px;
+    max-width: 100%;
+}
+
 
 /* Адаптивность */
 
