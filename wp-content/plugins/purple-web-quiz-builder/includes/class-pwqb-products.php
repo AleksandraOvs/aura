@@ -76,22 +76,6 @@ class PWQB_Products
             ]);
         }
 
-        $valid_categories = [];
-
-        foreach ($categories as $category_id) {
-            $term = get_term($category_id, 'product_cat');
-
-            if ($term && !is_wp_error($term)) {
-                $valid_categories[] = $category_id;
-            }
-        }
-
-        if (empty($valid_categories)) {
-            wp_send_json_success([
-                'attributes' => [],
-            ]);
-        }
-
         $tax_query = [
             'relation' => 'AND',
         ];
