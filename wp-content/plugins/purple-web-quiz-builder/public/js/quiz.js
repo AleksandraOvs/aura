@@ -141,6 +141,7 @@ window.PWQBInitQuiz = (quiz) => {
     // Идентификатор последнего запроса фильтрации.
     let filterRequestId = 0;
 
+    let filterPromise = Promise.resolve();
     /**
      * Обработка выбора ответа.
      */
@@ -195,50 +196,48 @@ window.PWQBInitQuiz = (quiz) => {
 
         navigation.updateNextButton();
 
-        const { nextButton } = getQuestionControls(question);
+        filterPromise = (async () => {
+            try {
+                if (categories.length) {
+                    const availableAttributes =
+                        await PWQB.filter.getAvailableAttributes(categories);
 
-        if (nextButton) {
-            nextButton.disabled = true;
-        }
+                    if (
+                        requestId !== filterRequestId ||
+                        navigation.getCurrentQuestion() !== question
+                    ) {
+                        return;
+                    }
 
-        try {
-            if (categories.length) {
-                const availableAttributes =
-                    await PWQB.filter.getAvailableAttributes(categories);
+                    PWQB.filter.apply(
+                        questions,
+                        question,
+                        availableAttributes
+                    );
+                } else {
+                    if (requestId !== filterRequestId) {
+                        return;
+                    }
 
-                if (
-                    requestId !== filterRequestId ||
-                    navigation.getCurrentQuestion() !== question
-                ) {
-                    return;
+                    PWQB.filter.reset(questions);
                 }
-
-                PWQB.filter.apply(
-                    questions,
-                    question,
-                    availableAttributes
-                );
-            } else {
+            } catch (error) {
                 if (requestId !== filterRequestId) {
                     return;
                 }
 
-                PWQB.filter.reset(questions);
+                console.error('PWQB: Ошибка фильтрации ответов.', error);
+            } finally {
+                if (
+                    requestId === filterRequestId &&
+                    navigation.getCurrentQuestion() === question
+                ) {
+                    navigation.updateNextButton();
+                }
             }
-        } catch (error) {
-            if (requestId !== filterRequestId) {
-                return;
-            }
+        })();
 
-            console.error('PWQB: Ошибка фильтрации ответов.', error);
-        } finally {
-            if (
-                requestId === filterRequestId &&
-                navigation.getCurrentQuestion() === question
-            ) {
-                navigation.updateNextButton();
-            }
-        }
+        await filterPromise;
 
         // Переходим дальше только для актуального выбора.
         if (
@@ -256,7 +255,25 @@ window.PWQBInitQuiz = (quiz) => {
     questions.forEach((question) => {
         const { nextButton } = getQuestionControls(question);
 
-        nextButton?.addEventListener('click', navigation.goNext);
+        nextButton?.addEventListener('click', async () => {
+            const question = navigation.getCurrentQuestion();
+            const requestId = filterRequestId;
+
+            if (!question) {
+                return;
+            }
+
+            await filterPromise;
+
+            if (
+                requestId !== filterRequestId ||
+                navigation.getCurrentQuestion() !== question
+            ) {
+                return;
+            }
+
+            navigation.goNext();
+        });
     });
 
     startButton?.addEventListener('click', () => {
