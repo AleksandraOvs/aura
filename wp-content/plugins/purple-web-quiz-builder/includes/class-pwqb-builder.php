@@ -775,7 +775,8 @@ class PWQB_Builder
 
                     <select
                         name="pwqb_settings[questions][<?php echo esc_attr($question_index); ?>][answers][<?php echo esc_attr($answer_index); ?>][next_question]"
-                        data-field="next_question">
+                        data-field="next_question"
+                        data-initial-value="<?php echo esc_attr($next_question); ?>">
                         <option value="">Следующий по порядку</option>
 
                         <?php
@@ -1463,7 +1464,7 @@ class PWQB_Builder
             foreach ($question['answers'] as &$answer) {
                 $next_question = $answer['next_question'];
 
-                if ($next_question === '') {
+                if ($next_question === '' || $next_question === 'result') {
                     continue;
                 }
 

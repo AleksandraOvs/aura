@@ -414,7 +414,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         questions.forEach((question, questionIndex) => {
             question.querySelectorAll('[data-field="next_question"]').forEach((select) => {
-                const selectedValue = select.value;
+                const selectedValue = select.dataset.initialValue ?? select.value;
+
+                delete select.dataset.initialValue;
 
                 select.replaceChildren();
 
@@ -423,6 +425,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 defaultOption.textContent = 'Следующий по порядку';
 
                 select.append(defaultOption);
+
+                const resultOption = document.createElement('option');
+                resultOption.value = 'result';
+                resultOption.textContent = 'Завершить квиз — показать результат';
+
+                select.append(resultOption);
 
                 // Добавляем только вопросы, расположенные ниже текущего.
                 questions.forEach((targetQuestion, targetIndex) => {

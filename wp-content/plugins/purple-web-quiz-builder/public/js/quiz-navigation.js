@@ -145,6 +145,10 @@ window.PWQB.navigation = {
 
             const explicitNext = selectedAnswer?.dataset.nextQuestion;
 
+            if (explicitNext === 'result') {
+                return 'result';
+            }
+
             if (explicitNext && config.questionsMap.has(explicitNext)) {
                 return explicitNext;
             }
@@ -190,7 +194,7 @@ window.PWQB.navigation = {
                 nextQuestionId = getNextQuestion(question);
             }
 
-            if (!nextQuestionId) {
+            if (!nextQuestionId || nextQuestionId === 'result') {
                 config.finishQuiz();
                 return;
             }
