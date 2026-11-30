@@ -6,6 +6,33 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
     }
 
+    // Переключение вкладок конструктора.
+    const tabs = builder.querySelectorAll('[data-pwqb-tab]');
+    const panels = builder.querySelectorAll('[data-pwqb-panel]');
+
+    tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+            const target = tab.dataset.pwqbTab;
+
+            tabs.forEach((item) => {
+                const isActive = item === tab;
+
+                item.classList.toggle('is-active', isActive);
+                item.setAttribute('aria-selected', String(isActive));
+            });
+
+            panels.forEach((panel) => {
+                panel.hidden = panel.dataset.pwqbPanel !== target;
+            });
+
+            if (target === 'scheme') {
+                requestAnimationFrame(() => {
+                    renderScheme();
+                });
+            }
+        });
+    });
+
     const questionsContainer = builder.querySelector('[data-pwqb-questions]');
 
     if (!questionsContainer) {
@@ -324,16 +351,61 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     /**
+ * Обновление заголовка вопроса.
+ */
+    const updateQuestionHeader = (question, questionIndex) => {
+        const titleInput = question.querySelector('[data-field="title"]');
+        const titleElement = question.querySelector('[data-pwqb-question-title]');
+        const numberElement = question.querySelector('.pwqb-question__number');
+
+        const title = titleInput?.value.trim() || '';
+
+        if (numberElement) {
+            numberElement.textContent = `Вопрос ${questionIndex + 1}`;
+        }
+
+        if (titleElement) {
+            titleElement.textContent = title || 'Новый вопрос';
+        }
+    };
+
+    /**
+     * Обновление количества ответов.
+     */
+    const updateAnswerCount = (question) => {
+        const countElement = question.querySelector('[data-pwqb-answer-count]');
+        const answersContainer = question.querySelector('[data-pwqb-answers]');
+
+        if (!countElement || !answersContainer) {
+            return;
+        }
+
+        const count = answersContainer.querySelectorAll('[data-pwqb-answer]').length;
+
+        const forms = ['ответ', 'ответа', 'ответов'];
+        const mod10 = count % 10;
+        const mod100 = count % 100;
+
+        let form = forms[2];
+
+        if (mod10 === 1 && mod100 !== 11) {
+            form = forms[0];
+        } else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+            form = forms[1];
+        }
+
+        countElement.textContent = `${count} ${form}`;
+    };
+
+    /**
  * Перенумерация вопросов и ответов.
  */
     const reindex = () => {
         const questions = [...questionsContainer.querySelectorAll('[data-pwqb-question]')];
 
         questions.forEach((question, questionIndex) => {
-            const titleInput = question.querySelector('[data-field="title"]');
-
-            question.querySelector('.pwqb-question__number').textContent =
-                titleInput?.value.trim() || `Вопрос ${questionIndex + 1}`;
+            updateQuestionHeader(question, questionIndex);
+            updateAnswerCount(question);
 
             const questionPrefix = `pwqb_settings[questions][${questionIndex}]`;
 
@@ -395,6 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         updateQuestionSelects();
+        renderScheme();
 
         console.log('PWQB: критерии подбора', [...questionsContainer.querySelectorAll('[data-pwqb-answer]')].map((answer, answerIndex) => ({
             answerIndex,
@@ -455,6 +528,353 @@ document.addEventListener('DOMContentLoaded', () => {
                 );
 
                 select.value = hasSelectedOption ? selectedValue : '';
+            });
+        });
+    };
+
+    /**
+ * Получение данных для схемы квиза.
+ */
+    const getSchemeData = () => {
+        return [...questionsContainer.querySelectorAll('[data-pwqb-question]')].map((question, index) => {
+            const id = question.querySelector('[data-field="id"]')?.value || '';
+
+            const title = question.querySelector('[data-field="title"]')?.value.trim()
+                || `Вопрос ${index + 1}`;
+
+            const answers = [...question.querySelectorAll('[data-pwqb-answer]')].map((answer) => {
+                return {
+                    id: answer.querySelector('[data-field="id"]')?.value || '',
+                    title: answer.querySelector('[data-field="title"]')?.value.trim() || 'Без названия',
+                    nextQuestion: answer.querySelector('[data-field="next_question"]')?.value || ''
+                };
+            });
+
+            return {
+                id,
+                title,
+                index,
+                answers
+            };
+        });
+    };
+
+    /**
+ * Отображение карточек вопросов на схеме.
+ */
+    const renderScheme = () => {
+        const canvas = builder.querySelector('[data-pwqb-scheme-canvas]');
+
+        if (!canvas) {
+            return;
+        }
+
+        const questions = getSchemeData();
+
+        canvas.replaceChildren();
+
+        if (!questions.length) {
+            const empty = document.createElement('p');
+            empty.className = 'description';
+            empty.textContent = 'Добавьте вопросы, чтобы построить схему квиза.';
+
+            canvas.append(empty);
+            return;
+        }
+
+        const list = document.createElement('div');
+        list.className = 'pwqb-scheme__questions';
+
+        questions.forEach((question) => {
+            const card = document.createElement('article');
+            card.className = 'pwqb-scheme__question';
+            card.dataset.questionId = question.id;
+
+            const title = document.createElement('strong');
+            title.className = 'pwqb-scheme__question-title';
+
+            const number = document.createElement('span');
+            number.className = 'pwqb-scheme__question-number';
+            number.textContent = question.index + 1;
+
+            const titleText = document.createElement('span');
+            titleText.textContent = question.title;
+
+            title.append(number, titleText);
+
+            const answers = document.createElement('div');
+            answers.className = 'pwqb-scheme__answers';
+
+            question.answers.forEach((answer) => {
+                const item = document.createElement('div');
+                item.className = 'pwqb-scheme__answer';
+                item.dataset.answerId = answer.id;
+
+                const answerTitle = document.createElement('span');
+                answerTitle.className = 'pwqb-scheme__answer-title';
+                answerTitle.textContent = answer.title;
+
+                const transition = document.createElement('select');
+                transition.className = 'pwqb-scheme__transition';
+
+                const status = document.createElement('span');
+                status.className = 'pwqb-scheme__status';
+
+                const resultOption = document.createElement('option');
+                resultOption.value = '';
+                resultOption.textContent = 'Показать результат';
+
+                transition.append(resultOption);
+
+                const explicitResultOption = document.createElement('option');
+                explicitResultOption.value = 'result';
+                explicitResultOption.textContent = 'Завершить квиз';
+
+                transition.append(explicitResultOption);
+
+                questions.forEach((target) => {
+                    if (target.index <= question.index) {
+                        return;
+                    }
+
+                    const option = document.createElement('option');
+                    option.value = target.id;
+                    option.textContent = target.title;
+
+                    transition.append(option);
+                });
+
+                transition.value = answer.nextQuestion;
+
+                const updateStatus = () => {
+                    status.classList.remove('is-result', 'is-finish');
+
+                    if (transition.value === '') {
+                        status.textContent = 'Результат';
+                        status.classList.add('is-result');
+                    } else if (transition.value === 'result') {
+                        status.textContent = 'Завершение';
+                        status.classList.add('is-finish');
+                    } else {
+                        status.textContent = '';
+                    }
+
+                    status.hidden = !status.textContent;
+                };
+
+                updateStatus();
+
+                transition.addEventListener('change', () => {
+                    const questionElement = [...questionsContainer.querySelectorAll('[data-pwqb-question]')]
+                        .find((element) => {
+                            return element.querySelector('[data-field="id"]')?.value === question.id;
+                        });
+                    const answerElement = [...(questionElement?.querySelectorAll('[data-pwqb-answer]') || [])]
+                        .find((element) => {
+                            return element.querySelector('[data-field="id"]')?.value === answer.id;
+                        });
+
+                    const originalSelect = answerElement?.querySelector(
+                        '[data-field="next_question"]'
+                    );
+
+                    if (!originalSelect) {
+                        return;
+                    }
+
+                    originalSelect.value = transition.value;
+
+                    updateStatus();
+
+                    item.dataset.targetQuestion = transition.value;
+
+                    requestAnimationFrame(() => {
+                        drawSchemeConnections();
+                    });
+                });
+
+                item.append(answerTitle, transition, status);
+
+                item.addEventListener('mouseenter', () => {
+                    const connection = canvas.querySelector(
+                        `.pwqb-scheme__connection[data-answer-id="${answer.id}"]`
+                    );
+
+                    const target = canvas.querySelector(
+                        `.pwqb-scheme__question[data-question-id="${item.dataset.targetQuestion}"]`
+                    );
+
+                    connection?.classList.add('is-highlighted');
+                    target?.classList.add('is-highlighted');
+                });
+
+                item.addEventListener('mouseleave', () => {
+                    const connection = canvas.querySelector(
+                        `.pwqb-scheme__connection[data-answer-id="${answer.id}"]`
+                    );
+
+                    const target = canvas.querySelector(
+                        `.pwqb-scheme__question[data-question-id="${item.dataset.targetQuestion}"]`
+                    );
+
+                    connection?.classList.remove('is-highlighted');
+                    target?.classList.remove('is-highlighted');
+                });
+
+                answers.append(item);
+            });
+
+            card.append(title, answers);
+            list.append(card);
+        });
+
+        const connections = document.createElementNS(
+            'http://www.w3.org/2000/svg',
+            'svg'
+        );
+
+        connections.classList.add('pwqb-scheme__connections');
+        connections.setAttribute('aria-hidden', 'true');
+
+        canvas.append(connections, list);
+
+        requestAnimationFrame(() => {
+            drawSchemeConnections();
+        });
+    };
+
+    /**
+ * Построение соединительных линий между ответами и вопросами.
+ */
+    const drawSchemeConnections = () => {
+        const canvas = builder.querySelector('[data-pwqb-scheme-canvas]');
+        const svg = canvas?.querySelector('.pwqb-scheme__connections');
+
+        if (!canvas || !svg) {
+            return;
+        }
+
+        const canvasRect = canvas.getBoundingClientRect();
+
+        svg.replaceChildren();
+
+        const defs = document.createElementNS(
+            'http://www.w3.org/2000/svg',
+            'defs'
+        );
+
+        const marker = document.createElementNS(
+            'http://www.w3.org/2000/svg',
+            'marker'
+        );
+
+        marker.setAttribute('id', 'pwqb-scheme-arrow');
+        marker.setAttribute('viewBox', '0 0 10 10');
+        marker.setAttribute('refX', '9');
+        marker.setAttribute('refY', '5');
+        marker.setAttribute('markerWidth', '6');
+        marker.setAttribute('markerHeight', '6');
+        marker.setAttribute('orient', 'auto-start-reverse');
+
+        const arrow = document.createElementNS(
+            'http://www.w3.org/2000/svg',
+            'path'
+        );
+
+        arrow.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
+        arrow.setAttribute('fill', 'context-stroke');
+
+        marker.append(arrow);
+        defs.append(marker);
+        svg.append(defs);
+
+        const svgWidth = canvas.scrollWidth;
+        const svgHeight = canvas.scrollHeight;
+
+        svg.setAttribute('width', svgWidth);
+        svg.setAttribute('height', svgHeight);
+        svg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+
+        svg.style.width = `${svgWidth}px`;
+        svg.style.height = `${svgHeight}px`;
+
+        const questions = getSchemeData();
+
+        questions.forEach((question) => {
+            question.answers.forEach((answer) => {
+                if (!answer.nextQuestion || answer.nextQuestion === 'result') {
+                    return;
+                }
+
+                const answerElement = canvas.querySelector(
+                    `[data-answer-id="${answer.id}"]`
+                );
+
+                const targetElement = canvas.querySelector(
+                    `[data-question-id="${answer.nextQuestion}"]`
+                );
+
+
+                if (!answerElement || !targetElement) {
+                    return;
+                }
+
+                const sourceRect = answerElement.getBoundingClientRect();
+                const targetRect = targetElement.getBoundingClientRect();
+
+                const isBelow = targetRect.top > sourceRect.top + sourceRect.height;
+
+                let startX;
+                let startY;
+                let endX;
+                let endY;
+                let pathData;
+
+                if (isBelow) {
+                    // Переход к вопросу в следующей строке.
+                    startX = sourceRect.left + sourceRect.width / 2 - canvasRect.left + canvas.scrollLeft;
+                    startY = sourceRect.bottom - canvasRect.top + canvas.scrollTop;
+
+                    endX = targetRect.left + targetRect.width / 2 - canvasRect.left + canvas.scrollLeft;
+                    endY = targetRect.top - canvasRect.top + canvas.scrollTop;
+
+                    const middleY = startY + (endY - startY) / 2;
+
+                    pathData = `M ${startX} ${startY} C ${startX} ${middleY}, ${endX} ${middleY}, ${endX} ${endY}`;
+                } else {
+                    // Переход к вопросу в той же строке.
+                    startX = sourceRect.right - canvasRect.left + canvas.scrollLeft;
+                    startY = sourceRect.top + sourceRect.height / 2 - canvasRect.top + canvas.scrollTop;
+
+                    endX = targetRect.left - canvasRect.left + canvas.scrollLeft;
+                    endY = targetRect.top + targetRect.height / 2 - canvasRect.top + canvas.scrollTop;
+
+                    const middleX = startX + (endX - startX) / 2;
+
+                    pathData = `M ${startX} ${startY} C ${middleX} ${startY}, ${middleX} ${endY}, ${endX} ${endY}`;
+                }
+
+                const path = document.createElementNS(
+                    'http://www.w3.org/2000/svg',
+                    'path'
+                );
+
+                path.setAttribute('d', pathData);
+
+                path.setAttribute('fill', 'none');
+                path.classList.add('pwqb-scheme__connection');
+                path.setAttribute('stroke-width', '2');
+
+                path.setAttribute(
+                    'marker-end',
+                    'url(#pwqb-scheme-arrow)'
+                );
+
+                path.dataset.answerId = answer.id;
+                path.dataset.targetQuestion = answer.nextQuestion;
+
+                svg.append(path);
+
             });
         });
     };
@@ -1053,8 +1473,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const questionIndex = [...questionsContainer.querySelectorAll('[data-pwqb-question]')]
                     .indexOf(question);
 
-                question.querySelector('.pwqb-question__number').textContent =
-                    event.target.value.trim() || `Вопрос ${questionIndex + 1}`;
+                updateQuestionHeader(question, questionIndex);
             }
 
             updateQuestionSelects();
@@ -1154,6 +1573,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     builder.addEventListener('change', (event) => {
+        // Обновление схемы при изменении перехода.
+        if (event.target.matches('[data-field="next_question"]')) {
+            renderScheme();
+        }
         // Переключение фильтра по цене.
         if (event.target.matches('[data-field="price_filter"]')) {
             const answer = event.target.closest('[data-pwqb-answer]');

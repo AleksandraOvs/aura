@@ -153,16 +153,6 @@ window.PWQB.navigation = {
                 return explicitNext;
             }
 
-            const currentQuestionIndex = config.questions.indexOf(question);
-
-            for (
-                let i = currentQuestionIndex + 1;
-                i < config.questions.length;
-                i++
-            ) {
-                return config.questions[i].dataset.questionId;
-            }
-
             return null;
         };
 

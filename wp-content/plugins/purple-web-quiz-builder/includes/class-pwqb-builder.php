@@ -397,171 +397,233 @@ class PWQB_Builder
 
 ?>
         <div class="pwqb-builder">
+            <div class="pwqb-builder__tabs" role="tablist">
+                <button
+                    type="button"
+                    class="pwqb-builder__tab is-active"
+                    id="pwqb-tab-questions"
+                    role="tab"
+                    aria-selected="true"
+                    aria-controls="pwqb-panel-questions"
+                    data-pwqb-tab="questions">
+                    Вопросы
+                </button>
 
-            <section class="pwqb-builder__section">
-                <h2>Описание квиза</h2>
+                <button
+                    type="button"
+                    class="pwqb-builder__tab"
+                    id="pwqb-tab-scheme"
+                    role="tab"
+                    aria-selected="false"
+                    aria-controls="pwqb-panel-scheme"
+                    data-pwqb-tab="scheme">
+                    Схема квиза
+                </button>
+            </div>
 
-                <textarea
-                    name="pwqb_settings[description]"
-                    rows="3"
-                    class="widefat"
-                    placeholder="Расскажите, что поможет подобрать этот квиз."><?php echo esc_textarea($description); ?></textarea>
-            </section>
+            <div
+                class="pwqb-builder__tab-panel"
+                id="pwqb-panel-questions"
+                role="tabpanel"
+                aria-labelledby="pwqb-tab-questions"
+                data-pwqb-panel="questions">
+
+                <div class="pwqb-builder__layout">
+                    <div class="pwqb-builder__main">
+                        <section class="pwqb-builder__section">
+                            <div class="pwqb-builder__heading">
+                                <h2>Вопросы</h2>
+
+                                <button
+                                    type="button"
+                                    class="button button-primary"
+                                    data-pwqb-add-question>
+                                    Добавить вопрос
+                                </button>
+                            </div>
+
+                            <div class="pwqb-questions" data-pwqb-questions>
+                                <?php
+                                $quiz_categories = self::get_quiz_categories($post->ID);
+
+                                foreach ($settings['questions'] as $index => $question) {
+                                    self::render_question(
+                                        $question,
+                                        (int) $index,
+                                        $quiz_categories
+                                    );
+                                }
+                                ?>
+                            </div>
+
+                            <div class="pwqb-empty" data-pwqb-empty <?php echo !empty($settings['questions']) ? 'hidden' : ''; ?>>
+                                Пока нет вопросов. Добавьте первый вопрос.
+                            </div>
+                        </section>
+
+                    </div>
+                    <aside class="pwqb-builder__sidebar">
+                        <section class="pwqb-builder__section">
+                            <h2>Описание квиза</h2>
+
+                            <textarea
+                                name="pwqb_settings[description]"
+                                rows="3"
+                                class="widefat"
+                                placeholder="Расскажите, что поможет подобрать этот квиз."><?php echo esc_textarea($description); ?></textarea>
+                        </section>
 
 
-            <section class="pwqb-builder__section pwqb-builder__section--results">
-                <h2>Результат квиза</h2>
+                        <section class="pwqb-builder__section pwqb-builder__section--results">
+                            <h2>Результат квиза</h2>
 
-                <p class="description">
-                    Выберите, что увидит посетитель после прохождения квиза.
-                </p>
+                            <p class="description">
+                                Выберите, что увидит посетитель после прохождения квиза.
+                            </p>
 
-                <label>
-                    <input
-                        type="checkbox"
-                        name="pwqb_settings[result_mode]"
-                        value="closed"
-                        <?php checked($settings['result_mode'], 'closed'); ?>>
+                            <label>
+                                <input
+                                    type="checkbox"
+                                    name="pwqb_settings[result_mode]"
+                                    value="closed"
+                                    <?php checked($settings['result_mode'], 'closed'); ?>>
 
-                    <strong>Закрытый ответ</strong>
-                </label>
+                                <strong>Закрытый ответ</strong>
+                            </label>
 
-                <p class="description">
-                    Если включено, вместо результата посетителю будет показана форма
-                    для отправки контактных данных.
-                </p>
+                            <p class="description">
+                                Если включено, вместо результата посетителю будет показана форма
+                                для отправки контактных данных.
+                            </p>
 
-                <hr>
+                            <hr>
 
-                <h3>Товары, которые нужно показать в первую очередь</h3>
+                            <h3>Товары, которые нужно показать в первую очередь</h3>
 
-                <p class="description">
-                    Выбранные товары будут показаны первыми, а оставшиеся места
-                    заполнятся автоматически. Всего — не более 10 товаров.
-                </p>
+                            <p class="description">
+                                Выбранные товары будут показаны первыми, а оставшиеся места
+                                заполнятся автоматически. Всего — не более 10 товаров.
+                            </p>
 
-                <?php if (class_exists('WooCommerce')) : ?>
+                            <?php if (class_exists('WooCommerce')) : ?>
 
-                    <div class="pwqb-priority-products" data-pwqb-priority-products>
-
-                        <input
-                            type="search"
-                            class="widefat"
-                            placeholder="Начните вводить название товара..."
-                            autocomplete="off"
-                            data-pwqb-product-search>
-
-                        <div
-                            class="pwqb-priority-products__search-results"
-                            data-pwqb-product-search-results
-                            hidden>
-                        </div>
-
-                        <div
-                            class="pwqb-priority-products__selected"
-                            data-pwqb-priority-products-list>
-
-                            <?php foreach ($priority_products as $product) : ?>
-
-                                <div
-                                    class="pwqb-priority-product"
-                                    data-pwqb-priority-product>
+                                <div class="pwqb-priority-products" data-pwqb-priority-products>
 
                                     <input
-                                        type="hidden"
-                                        name="pwqb_settings[priority_products][]"
-                                        value="<?php echo esc_attr($product->get_id()); ?>">
+                                        type="search"
+                                        class="widefat"
+                                        placeholder="Начните вводить название товара..."
+                                        autocomplete="off"
+                                        data-pwqb-product-search>
 
-                                    <span class="pwqb-priority-product__image">
-                                        <?php echo wp_kses_post($product->get_image('thumbnail')); ?>
-                                    </span>
+                                    <div
+                                        class="pwqb-priority-products__search-results"
+                                        data-pwqb-product-search-results
+                                        hidden>
+                                    </div>
 
-                                    <span class="pwqb-priority-product__name">
-                                        <?php echo esc_html($product->get_name()); ?>
-                                    </span>
+                                    <div
+                                        class="pwqb-priority-products__selected"
+                                        data-pwqb-priority-products-list>
 
-                                    <button
-                                        type="button"
-                                        class="button-link-delete"
-                                        data-pwqb-remove-priority-product
-                                        aria-label="Удалить товар">
-                                        Удалить
-                                    </button>
+                                        <?php foreach ($priority_products as $product) : ?>
+
+                                            <div
+                                                class="pwqb-priority-product"
+                                                data-pwqb-priority-product>
+
+                                                <input
+                                                    type="hidden"
+                                                    name="pwqb_settings[priority_products][]"
+                                                    value="<?php echo esc_attr($product->get_id()); ?>">
+
+                                                <span class="pwqb-priority-product__image">
+                                                    <?php echo wp_kses_post($product->get_image('thumbnail')); ?>
+                                                </span>
+
+                                                <span class="pwqb-priority-product__name">
+                                                    <?php echo esc_html($product->get_name()); ?>
+                                                </span>
+
+                                                <button
+                                                    type="button"
+                                                    class="button-link-delete"
+                                                    data-pwqb-remove-priority-product
+                                                    aria-label="Удалить товар">
+                                                    Удалить
+                                                </button>
+
+                                            </div>
+
+                                        <?php endforeach; ?>
+
+                                    </div>
 
                                 </div>
 
-                            <?php endforeach; ?>
+                            <?php else : ?>
 
-                        </div>
+                                <p>Для выбора товаров необходимо установить WooCommerce.</p>
 
+                            <?php endif; ?>
+                        </section>
+
+
+                        <section class="pwqb-builder__section pwqb-builder__section--categories">
+                            <h2>Категории товаров</h2>
+
+                            <p class="description">
+                                Выберите категории, в которых нужно искать товары.
+                                Если ничего не выбрано, ограничение по категориям применяться не будет.
+                            </p>
+
+                            <div class="pwqb-builder__categories">
+                                <?php if (class_exists('WooCommerce')) : ?>
+
+                                    <?php
+                                    wp_terms_checklist(0, [
+                                        'taxonomy'      => 'product_cat',
+                                        'selected_cats' => $settings['categories'],
+                                        'checked_ontop' => false,
+                                    ]);
+                                    ?>
+
+                                <?php else : ?>
+
+                                    <p>Для выбора категорий необходимо установить WooCommerce.</p>
+
+                                <?php endif; ?>
+                            </div>
+                        </section>
+
+                    </aside>
+                </div>
+            </div>
+
+            <div
+                class="pwqb-builder__tab-panel"
+                id="pwqb-panel-scheme"
+                role="tabpanel"
+                aria-labelledby="pwqb-tab-scheme"
+                data-pwqb-panel="scheme"
+                hidden>
+
+                <div class="pwqb-scheme">
+                    <div class="pwqb-scheme__header">
+                        <h2>Схема квиза</h2>
+                        <p class="description">
+                            Здесь будет отображаться структура вопросов и переходов между ними.
+                        </p>
                     </div>
 
-                <?php else : ?>
-
-                    <p>Для выбора товаров необходимо установить WooCommerce.</p>
-
-                <?php endif; ?>
-            </section>
-
-
-            <section class="pwqb-builder__section pwqb-builder__section--categories">
-                <h2>Категории товаров</h2>
-
-                <p class="description">
-                    Выберите категории, в которых нужно искать товары.
-                    Если ничего не выбрано, ограничение по категориям применяться не будет.
-                </p>
-
-                <div class="pwqb-builder__categories">
-                    <?php if (class_exists('WooCommerce')) : ?>
-
-                        <?php
-                        wp_terms_checklist(0, [
-                            'taxonomy'      => 'product_cat',
-                            'selected_cats' => $settings['categories'],
-                            'checked_ontop' => false,
-                        ]);
-                        ?>
-
-                    <?php else : ?>
-
-                        <p>Для выбора категорий необходимо установить WooCommerce.</p>
-
-                    <?php endif; ?>
-                </div>
-            </section>
-
-            <section class="pwqb-builder__section">
-                <div class="pwqb-builder__heading">
-                    <h2>Вопросы</h2>
-
-                    <button
-                        type="button"
-                        class="button button-primary"
-                        data-pwqb-add-question>
-                        Добавить вопрос
-                    </button>
+                    <div class="pwqb-scheme__canvas" data-pwqb-scheme-canvas>
+                        <p class="description">
+                            Схема пока не построена.
+                        </p>
+                    </div>
                 </div>
 
-                <div class="pwqb-questions" data-pwqb-questions>
-                    <?php
-                    $quiz_categories = self::get_quiz_categories($post->ID);
-
-                    foreach ($settings['questions'] as $index => $question) {
-                        self::render_question(
-                            $question,
-                            (int) $index,
-                            $quiz_categories
-                        );
-                    }
-                    ?>
-                </div>
-
-                <div class="pwqb-empty" data-pwqb-empty <?php echo !empty($settings['questions']) ? 'hidden' : ''; ?>>
-                    Пока нет вопросов. Добавьте первый вопрос.
-                </div>
-            </section>
-
+            </div>
         </div>
     <?php
 
@@ -611,9 +673,24 @@ class PWQB_Builder
                 data-field="id">
 
             <div class="pwqb-question__header">
-                <strong class="pwqb-question__number">
-                    Вопрос <?php echo esc_html($index + 1); ?>
-                </strong>
+                <div class="pwqb-question__info">
+                    <strong class="pwqb-question__number">
+                        Вопрос <?php echo esc_html($index + 1); ?>
+                    </strong>
+
+                    <span class="pwqb-question__title" data-pwqb-question-title>
+                        <?php echo esc_html($title ?: 'Новый вопрос'); ?>
+                    </span>
+
+                    <span class="pwqb-question__answer-count" data-pwqb-answer-count>
+                        <?php
+                        printf(
+                            esc_html(_n('%s ответ', '%s ответов', count($answers), 'purple-web-quiz-builder')),
+                            number_format_i18n(count($answers))
+                        );
+                        ?>
+                    </span>
+                </div>
 
                 <div class="pwqb-question__actions">
                     <button type="button" class="button" data-pwqb-up>↑</button>

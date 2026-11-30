@@ -25,6 +25,7 @@
     background: #efefef;
     border-radius: 5px;
     border: 1px solid #cacaca;
+    box-sizing: border-box;
 }
 
 .pwqb-builder__heading,
@@ -50,6 +51,292 @@
     margin: 0;
 }
 
+/* Общая структура конструктора */
+.pwqb-builder__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 2em;
+    align-items: start;
+    width: 100%;
+}
+
+.pwqb-builder__main,
+.pwqb-builder__sidebar {
+    min-width: 0;
+}
+
+.pwqb-builder__sidebar {
+    position: sticky;
+    top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+@media screen and (max-width: 1100px) {
+    .pwqb-builder__layout {
+        grid-template-columns: minmax(0, 1fr) 280px;
+        gap: 16px;
+    }
+}
+
+@media screen and (max-width: 782px) {
+    .pwqb-builder__layout {
+        grid-template-columns: 1fr;
+    }
+
+    .pwqb-builder__sidebar {
+        position: static;
+    }
+}
+
+/* Вкладки конструктора */
+.pwqb-builder__tabs {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #c3c4c7;
+    width: 100%;
+}
+
+.pwqb-builder__tab {
+    position: relative;
+    padding: 10px 16px;
+    border: 0;
+    background: transparent;
+    color: #50575e;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.pwqb-builder__tab:hover {
+    color: #614881;
+}
+
+.pwqb-builder__tab.is-active {
+    color: #614881;
+    font-weight: 600;
+}
+
+.pwqb-builder__tab.is-active::after {
+    position: absolute;
+    right: 0;
+    bottom: -1px;
+    left: 0;
+    height: 3px;
+    background: #614881;
+    content: "";
+}
+
+.pwqb-builder__tab:focus-visible {
+    outline: 2px solid #614881;
+    outline-offset: -2px;
+}
+
+.pwqb-builder__tab-panel[hidden] {
+    display: none;
+}
+
+/* Схема квиза */
+.pwqb-scheme {
+    min-width: 0;
+}
+
+.pwqb-scheme__header {
+    margin-bottom: 16px;
+}
+
+.pwqb-scheme__header h2 {
+    margin: 0 0 6px;
+}
+
+.pwqb-scheme__header .description {
+    margin: 0;
+}
+
+.pwqb-scheme__canvas {
+    position: relative;
+    min-height: 600px;
+    overflow: auto;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    background-color: #fff;
+    background-image: radial-gradient(#dcdcde 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+/* Карточки вопросов на схеме */
+.pwqb-scheme__questions {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 2em;
+    width: 100%;
+    padding: 1em;
+}
+
+.pwqb-scheme__question {
+    max-width: calc(100% / 3 - 24px);
+    overflow: hidden;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.pwqb-scheme__question-title {
+    display: block;
+    padding: 14px 16px;
+    border-bottom: 1px solid #eee;
+    background: #f8f6fa;
+    color: #614881;
+    font-size: 13px;
+}
+
+.pwqb-scheme__answers {
+    display: flex;
+    flex-direction: column;
+}
+
+.pwqb-scheme__answer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid #eee;
+}
+
+.pwqb-scheme__answer:last-child {
+    border-bottom: 0;
+}
+
+.pwqb-scheme__answer-title {
+    color: #1d2327;
+    font-size: 13px;
+}
+
+.pwqb-scheme__transition {
+    width: 100%;
+    max-width: 100%;
+    min-height: 32px;
+    border-color: #dcdcde;
+    font-size: 12px;
+}
+
+/* Слой соединительных линий схемы */
+.pwqb-scheme__connections {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+}
+
+/* Цвета линий схемы */
+.pwqb-scheme__connection:nth-of-type(4n + 1) {
+    stroke: #5a92f3;
+}
+
+.pwqb-scheme__connection:nth-of-type(4n + 2) {
+    stroke: #e82657;
+}
+
+.pwqb-scheme__connection:nth-of-type(4n + 3) {
+    stroke: #46e559;
+}
+
+.pwqb-scheme__connection:nth-of-type(4n) {
+    stroke: #f39e3d;
+}
+
+/* Подсветка переходов на схеме */
+.pwqb-scheme__connection {
+    transition: stroke-width 0.2s ease, opacity 0.2s ease;
+}
+
+.pwqb-scheme__connection.is-highlighted {
+    stroke-width: 4;
+    opacity: 1;
+}
+
+.pwqb-scheme__question.is-highlighted {
+    border-color: #614881;
+    box-shadow: 0 0 0 2px rgba(97, 72, 129, 0.2);
+}
+
+/* Метки завершения квиза */
+.pwqb-scheme__status {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.pwqb-scheme__status[hidden] {
+    display: none;
+}
+
+.pwqb-scheme__status.is-result {
+    background: #e8f5e9;
+    color: #2e7d32;
+}
+
+.pwqb-scheme__status.is-finish {
+    background: #f0eaf7;
+    color: #614881;
+}
+
+.pwqb-scheme__question-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pwqb-scheme__question-number {
+    display: inline-flex;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #614881;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Боковая панель */
+.pwqb-builder__sidebar .pwqb-builder__section {
+    margin: 0;
+    padding: 16px;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.pwqb-builder__sidebar .pwqb-builder__section h2 {
+    margin: 0 0 14px;
+    font-size: 14px;
+}
+
+.pwqb-builder__sidebar .pwqb-builder__section h3 {
+    margin: 18px 0 10px;
+    font-size: 13px;
+}
+
+.pwqb-builder__sidebar .pwqb-builder__section .description {
+    margin: 0 0 12px;
+}
+
+.pwqb-builder__sidebar .pwqb-builder__section hr {
+    margin: 16px 0;
+}
+
 .pwqb-builder__categories {
     list-style: none;
     max-height: 320px;
@@ -71,8 +358,10 @@
 
 .pwqb-builder__categories li {
     list-style: none;
-    padding: .5em 0;
+    padding: 1em 0;
     border-bottom: 1px dotted #cacaca;
+    position: relative;
+    margin-bottom: 0;
 
 }
 
@@ -156,36 +445,84 @@
 .pwqb-questions {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 10px;
     margin-top: 20px;
 }
 
 .pwqb-question {
     overflow: hidden;
-    border: 1px solid #c3c4c7;
-    border-radius: 7px;
+    border: 1px solid #dcdcde;
+    border-radius: 6px;
     background: #fff;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.pwqb-question:hover {
+    border-color: #b8acc8;
 }
 
 .pwqb-question__header {
-    padding: 13px 16px;
-    background: #f6f4f8;
-    border-bottom: 1px solid #dcdcde;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 48px;
+    padding: 10px 14px;
+    background: #fff;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.pwqb-question__header:hover {
+    background: #f8f6fa;
 }
 
 .pwqb-question__number {
-    font-size: 14px;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
     color: #614881;
+}
+
+.pwqb-question__info {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    flex: 1;
+    min-width: 0;
+}
+
+.pwqb-question__title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #1d2327;
+    font-size: 13px;
+}
+
+.pwqb-question__answer-count {
+    flex-shrink: 0;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: #f0edf5;
+    color: #614881;
+    font-size: 11px;
+    line-height: 1.4;
 }
 
 .pwqb-question__actions {
     display: flex;
+    align-items: center;
     flex-wrap: wrap;
     gap: 6px;
+    flex-shrink: 0;
 }
 
 .pwqb-question__body {
     padding: 18px;
+    border-top: 1px solid #eee;
 }
 
 .pwqb-question.is-collapsed .pwqb-question__body {
@@ -205,6 +542,21 @@
 .pwqb-question__body input[type="text"],
 .pwqb-question__body textarea {
     max-width: 100%;
+}
+
+.pwqb-question__header::after {
+    content: "";
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    border-right: 2px solid #8c8f94;
+    border-bottom: 2px solid #8c8f94;
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+}
+
+.pwqb-question.is-collapsed .pwqb-question__header::after {
+    transform: rotate(-45deg);
 }
 
 /* 
@@ -610,8 +962,9 @@
     }
 
     .pwqb-question__header {
-        align-items: flex-start;
-        flex-direction: column;
+        align-items: center;
+        flex-direction: row;
+        flex-wrap: wrap;
     }
 
     .pwqb-answer {
