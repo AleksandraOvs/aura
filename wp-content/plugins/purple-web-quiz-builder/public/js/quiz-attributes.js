@@ -76,6 +76,7 @@ window.PWQB.attributes = {
             }
 
             const selectedAnswers = answers[questionId] || [];
+            const questionCategories = [];
 
             selectedAnswers.forEach((answerId) => {
                 const answer = [
@@ -88,24 +89,26 @@ window.PWQB.attributes = {
                     return;
                 }
 
-                let categories = [];
-
                 try {
-                    categories = JSON.parse(
+                    const categories = JSON.parse(
                         answer.dataset.categories || '[]'
                     );
+
+                    categories.forEach((categoryId) => {
+                        categoryId = Number(categoryId);
+
+                        if (categoryId && !questionCategories.includes(categoryId)) {
+                            questionCategories.push(categoryId);
+                        }
+                    });
                 } catch (error) {
                     console.error('PWQB: Ошибка чтения категорий ответа.', error);
                 }
-
-                categories.forEach((categoryId) => {
-                    categoryId = Number(categoryId);
-
-                    if (categoryId && !collected.includes(categoryId)) {
-                        collected.push(categoryId);
-                    }
-                });
             });
+
+            if (questionCategories.length) {
+                collected.push(questionCategories);
+            }
         });
 
         return collected;

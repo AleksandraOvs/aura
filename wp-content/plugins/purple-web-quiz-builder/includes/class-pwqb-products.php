@@ -44,11 +44,33 @@ class PWQB_Products
             ], 400);
         }
 
-        $categories = array_values(array_unique(array_filter(
-            array_map('absint', $categories)
-        )));
+        $category_groups = [];
 
-        if (empty($categories)) {
+        foreach ($categories as $group) {
+            if (!is_array($group)) {
+                continue;
+            }
+
+            $group = array_values(array_unique(array_filter(
+                array_map('absint', $group)
+            )));
+
+            $valid_group = [];
+
+            foreach ($group as $category_id) {
+                $term = get_term($category_id, 'product_cat');
+
+                if ($term && !is_wp_error($term)) {
+                    $valid_group[] = $category_id;
+                }
+            }
+
+            if (!empty($valid_group)) {
+                $category_groups[] = $valid_group;
+            }
+        }
+
+        if (empty($category_groups)) {
             wp_send_json_success([
                 'attributes' => [],
             ]);
@@ -70,6 +92,20 @@ class PWQB_Products
             ]);
         }
 
+        $tax_query = [
+            'relation' => 'AND',
+        ];
+
+        foreach ($category_groups as $group) {
+            $tax_query[] = [
+                'taxonomy'         => 'product_cat',
+                'field'            => 'term_id',
+                'terms'            => $group,
+                'operator'         => 'IN',
+                'include_children' => true,
+            ];
+        }
+
         $products = get_posts([
             'post_type'              => 'product',
             'post_status'            => 'publish',
@@ -78,15 +114,7 @@ class PWQB_Products
             'no_found_rows'          => true,
             'update_post_meta_cache' => false,
             'update_post_term_cache' => false,
-            'tax_query'              => [
-                [
-                    'taxonomy'         => 'product_cat',
-                    'field'            => 'term_id',
-                    'terms'            => $valid_categories,
-                    'operator'         => 'IN',
-                    'include_children' => true,
-                ],
-            ],
+            'tax_query'              => $tax_query,
         ]);
 
         if (empty($products)) {
@@ -261,10 +289,31 @@ class PWQB_Products
         error_log('PWQB: сформированный meta_query — ' . print_r($meta_query, true));
 
 
-        $categories = array_values(array_unique(array_filter(
-            array_map('absint', $categories)
-        )));
+        $category_groups = [];
 
+        foreach ($categories as $group) {
+            if (!is_array($group)) {
+                continue;
+            }
+
+            $group = array_values(array_unique(array_filter(
+                array_map('absint', $group)
+            )));
+
+            $valid_group = [];
+
+            foreach ($group as $category_id) {
+                $term = get_term($category_id, 'product_cat');
+
+                if ($term && !is_wp_error($term)) {
+                    $valid_group[] = $category_id;
+                }
+            }
+
+            if (!empty($valid_group)) {
+                $category_groups[] = $valid_group;
+            }
+        }
         /*
          * 1. Получаем товары, выбранные вручную.
          */
@@ -278,22 +327,14 @@ class PWQB_Products
          */
         $tax_query = [];
 
-        if (!empty($categories)) {
-            $valid_categories = [];
+        if (!empty($category_groups)) {
+            $tax_query['relation'] = 'AND';
 
-            foreach ($categories as $category_id) {
-                $term = get_term($category_id, 'product_cat');
-
-                if ($term && !is_wp_error($term)) {
-                    $valid_categories[] = $category_id;
-                }
-            }
-
-            if (!empty($valid_categories)) {
+            foreach ($category_groups as $group) {
                 $tax_query[] = [
                     'taxonomy'         => 'product_cat',
                     'field'            => 'term_id',
-                    'terms'            => $valid_categories,
+                    'terms'            => $group,
                     'operator'         => 'IN',
                     'include_children' => true,
                 ];
