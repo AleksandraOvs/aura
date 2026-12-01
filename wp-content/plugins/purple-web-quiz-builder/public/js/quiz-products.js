@@ -65,7 +65,7 @@ window.PWQB.products = {
                         },
                         breakpoints: {
                             481: {
-                                slidesPerView: 2,
+                                slidesPerView: 3,
                             },
                             1400: {
                                 slidesPerView: 3,
