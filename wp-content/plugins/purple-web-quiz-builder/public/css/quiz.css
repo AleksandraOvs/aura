@@ -1372,7 +1372,7 @@ a.quiz-help:hover {
     .pwqb-quiz__answers .pwqb-quiz__answer.pwqb-quiz__answer--has-image span.pwqb-quiz__answer-content .pwqb-quiz__answer-content__inner span {
         width: 100%;
         color: var(--white);
-        font-size: 12px;
+        font-size: 14px;
     }
 
     .pwqb-quiz__answers .pwqb-quiz__answer.pwqb-quiz__answer--has-image span.pwqb-quiz__answer-content input {
