@@ -170,15 +170,19 @@
 /* Статистика */
 .supplier-importer-global-progress__stats {
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px 18px;
+    justify-content: space-between;
+    gap: .5em;
     margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
     font-size: 12px;
     color: #bba6c0;
 }
 
 .supplier-importer-global-progress__stats strong {
     color: #fff;
+    font-size: 12px;
 }
 
 /* Анимация */
