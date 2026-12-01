@@ -649,7 +649,10 @@ a.quiz-help:hover {
     height: 30px;
     width: 100%;
     justify-content: space-between;
+}
 
+.pwqb-quiz__products-slider .swiper-wrapper li .product-card__stock {
+    display: none;
 }
 
 .pwqb-quiz__form-field {
