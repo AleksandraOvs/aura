@@ -1083,7 +1083,7 @@ a.quiz-help:hover {
         position: relative;
         width: 100%;
         overflow: hidden;
-        padding: 3em 1em 1em 1em;
+        padding: 2em 1em 1em 1em;
         height: 100%;
     }
 
@@ -1426,10 +1426,6 @@ a.quiz-help:hover {
         gap: .5em;
     }
 
-    .pwqb-quiz__products-slider {
-        margin-top: 0vh;
-    }
-
     .pwqb-quiz__contact-form {
         display: flex;
         flex-wrap: wrap;
@@ -1455,7 +1451,6 @@ a.quiz-help:hover {
     }
 
     .pwqb-quiz__products-slider {
-        margin-top: 0vh;
         overflow: visible;
     }
 
@@ -1469,6 +1464,8 @@ a.quiz-help:hover {
 
     .pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom {
         flex-direction: column;
+        height: auto;
+        gap: 0;
     }
 
     .pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom .product-card__cart {
