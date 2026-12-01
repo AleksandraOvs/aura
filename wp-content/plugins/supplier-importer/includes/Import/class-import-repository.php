@@ -752,4 +752,41 @@ class Import_Repository
 
         return true;
     }
+
+
+    /**
+     * Получает все активные импорты.
+     *
+     * @return array
+     */
+    public function get_active_imports()
+    {
+        global $wpdb;
+
+        return $wpdb->get_results(
+            "SELECT
+            id,
+            supplier,
+            file,
+            status,
+            total,
+            processed,
+            created,
+            updated,
+            skipped,
+            errors,
+            format,
+            source,
+            phase,
+            sync_cursor,
+            sync_checked,
+            sync_unpublished,
+            sync_republished,
+            started_at
+        FROM {$this->table_name}
+        WHERE status IN ('pending', 'running')
+        ORDER BY id ASC",
+            ARRAY_A
+        );
+    }
 }

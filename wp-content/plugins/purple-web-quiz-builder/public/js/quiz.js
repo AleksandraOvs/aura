@@ -80,8 +80,6 @@ window.PWQBInitQuiz = (quiz) => {
         ])
     );
 
-
-
     let finished = false;
 
     /**

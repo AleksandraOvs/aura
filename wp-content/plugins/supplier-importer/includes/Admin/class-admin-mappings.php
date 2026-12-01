@@ -123,72 +123,98 @@ class Admin_Mappings
 
             <?php else : ?>
 
-                <?php foreach ($attributes as $attribute) : ?>
+
+                <?php foreach ($attributes as $index => $attribute) : ?>
+
+                    <?php
+                    $values = $attribute['values'] ?? [];
+                    $values = is_array($values) ? $values : [];
+                    $values_id = 'supplier-importer-attribute-values-' . $index;
+                    ?>
 
                     <div class="supplier-importer__mapping-item">
 
-                        <h3>
-                            <?php echo esc_html($attribute['source'] ?? ''); ?>
-                        </h3>
+                        <button
+                            type="button"
+                            class="supplier-importer__mapping-toggle"
+                            aria-expanded="false"
+                            aria-controls="<?php echo esc_attr($values_id); ?>">
+                            <span class="supplier-importer__mapping-title">
+                                <?php echo esc_html($attribute['source'] ?? ''); ?>
+                            </span>
+
+                            <span class="supplier-importer__mapping-count">
+                                <?php echo esc_html(number_format_i18n(count($values))); ?>
+                                значений
+                            </span>
+
+                            <span
+                                class="dashicons dashicons-arrow-down-alt2"
+                                aria-hidden="true"></span>
+                        </button>
 
                         <p class="description">
                             Товаров с этим параметром:
                             <?php echo esc_html(
-                                number_format_i18n(
-                                    (int) ($attribute['count'] ?? 0)
-                                )
+                                number_format_i18n((int) ($attribute['count'] ?? 0))
                             ); ?>
                         </p>
 
-                        <?php
-                        $values = $attribute['values'] ?? [];
-                        ?>
-
                         <?php if (!empty($values)) : ?>
 
-                            <table class="widefat striped">
+                            <div
+                                id="<?php echo esc_attr($values_id); ?>"
+                                class="supplier-importer__mapping-values"
+                                hidden>
+                                <table class="widefat striped">
 
-                                <thead>
-                                    <tr>
-                                        <th>Значение поставщика</th>
-                                        <th>Товаров</th>
-                                        <th>Значение сайта</th>
-                                    </tr>
-                                </thead>
-
-                                <tbody>
-
-                                    <?php foreach ($values as $value) : ?>
-
+                                    <thead>
                                         <tr>
-                                            <td>
-                                                <?php echo esc_html($value['value'] ?? ''); ?>
-                                            </td>
-
-                                            <td>
-                                                <?php echo esc_html(
-                                                    number_format_i18n(
-                                                        (int) ($value['count'] ?? 0)
-                                                    )
-                                                ); ?>
-                                            </td>
-
-                                            <td>
-                                                <em>Сопоставление пока не настроено</em>
-                                            </td>
+                                            <th>Значение поставщика</th>
+                                            <th>Товаров</th>
+                                            <th>Значение сайта</th>
                                         </tr>
+                                    </thead>
 
-                                    <?php endforeach; ?>
+                                    <tbody>
 
-                                </tbody>
+                                        <?php foreach ($values as $value) : ?>
 
-                            </table>
+                                            <tr>
+                                                <td>
+                                                    <?php echo esc_html($value['value'] ?? ''); ?>
+                                                </td>
+
+                                                <td>
+                                                    <?php echo esc_html(
+                                                        number_format_i18n(
+                                                            (int) ($value['count'] ?? 0)
+                                                        )
+                                                    ); ?>
+                                                </td>
+
+                                                <td>
+                                                    <em>Сопоставление пока не настроено</em>
+                                                </td>
+                                            </tr>
+
+                                        <?php endforeach; ?>
+
+                                    </tbody>
+
+                                </table>
+                            </div>
+
+                        <?php else : ?>
+
+                            <p>Значения пока не обнаружены.</p>
 
                         <?php endif; ?>
 
                     </div>
 
                 <?php endforeach; ?>
+
 
             <?php endif; ?>
 

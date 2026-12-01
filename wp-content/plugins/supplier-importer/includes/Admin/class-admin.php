@@ -26,6 +26,16 @@ class Admin
         );
 
         add_action(
+            'admin_notices',
+            [$this, 'render_global_progress']
+        );
+
+        add_action(
+            'wp_ajax_supplier_importer_get_active_imports',
+            [$this, 'get_active_imports']
+        );
+
+        add_action(
             'wp_ajax_supplier_importer_reset_statistics',
             [$this, 'reset_statistics']
         );
@@ -61,6 +71,44 @@ class Admin
 
     public function enqueue_assets($hook)
     {
+        // Глобальные стили и скрипты прогресса.
+        if (current_user_can('manage_woocommerce')) {
+            $progress_css = SUPPLIER_IMPORTER_PATH
+                . 'assets/css/admin-progress.css';
+
+            $progress_js = SUPPLIER_IMPORTER_PATH
+                . 'assets/js/admin-progress.js';
+
+            wp_enqueue_style(
+                'supplier-importer-progress',
+                SUPPLIER_IMPORTER_URL . 'assets/css/admin-progress.css',
+                [],
+                file_exists($progress_css)
+                    ? filemtime($progress_css)
+                    : SUPPLIER_IMPORTER_VERSION
+            );
+
+            wp_enqueue_script(
+                'supplier-importer-progress',
+                SUPPLIER_IMPORTER_URL . 'assets/js/admin-progress.js',
+                [],
+                file_exists($progress_js)
+                    ? filemtime($progress_js)
+                    : SUPPLIER_IMPORTER_VERSION,
+                true
+            );
+
+            wp_localize_script(
+                'supplier-importer-progress',
+                'supplierImporterProgress',
+                [
+                    'ajaxUrl' => admin_url('admin-ajax.php'),
+                    'nonce'   => wp_create_nonce('supplier_import'),
+                ]
+            );
+        }
+
+        // Существующие файлы — только на странице импортера.
         if ($hook !== 'toplevel_page_supplier-importer') {
             return;
         }
@@ -73,8 +121,7 @@ class Admin
 
         wp_enqueue_style(
             'supplier-importer-admin',
-            SUPPLIER_IMPORTER_URL
-                . 'assets/css/admin.css',
+            SUPPLIER_IMPORTER_URL . 'assets/css/admin.css',
             [],
             file_exists($css_path)
                 ? filemtime($css_path)
@@ -83,8 +130,7 @@ class Admin
 
         wp_enqueue_script(
             'supplier-importer-admin',
-            SUPPLIER_IMPORTER_URL
-                . 'assets/js/admin.js',
+            SUPPLIER_IMPORTER_URL . 'assets/js/admin.js',
             [],
             file_exists($js_path)
                 ? filemtime($js_path)
@@ -97,9 +143,7 @@ class Admin
             'supplierImporter',
             [
                 'ajaxUrl' => admin_url('admin-ajax.php'),
-                'nonce'   => wp_create_nonce(
-                    'supplier_import'
-                ),
+                'nonce'   => wp_create_nonce('supplier_import'),
             ]
         );
     }
@@ -735,7 +779,7 @@ class Admin
 
         </div>
 
-        <?php
+    <?php
     }
 
     private function format_date($date)
@@ -763,6 +807,52 @@ class Admin
         ];
 
         return $statuses[$status] ?? $status;
+    }
+
+    /**
+     * Контейнер глобального прогресса импорта.
+     */
+    public function render_global_progress()
+    {
+        if (!current_user_can('manage_woocommerce')) {
+            return;
+        }
+    ?>
+        <div
+            id="supplier-importer-global-progress"
+            class="supplier-importer-global-progress"
+            hidden>
+        </div>
+        <?php
+    }
+
+    /**
+     * Возвращает список активных импортов.
+     */
+    public function get_active_imports()
+    {
+        if (!current_user_can('manage_woocommerce')) {
+            wp_send_json_error(
+                ['message' => 'Недостаточно прав.'],
+                403
+            );
+        }
+
+        check_ajax_referer('supplier_import', 'nonce');
+
+        try {
+            $repository = new Import_Repository();
+            $imports = $repository->get_active_imports();
+
+            wp_send_json_success([
+                'imports' => $imports,
+            ]);
+        } catch (\Throwable $e) {
+            wp_send_json_error(
+                ['message' => $e->getMessage()],
+                500
+            );
+        }
     }
 
     public function cancel_import()

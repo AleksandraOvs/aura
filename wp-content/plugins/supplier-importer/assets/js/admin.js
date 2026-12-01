@@ -3948,3 +3948,36 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 });
+
+document.addEventListener('DOMContentLoaded', function () {
+    const mappings = document.querySelector('.supplier-importer');
+
+    if (!mappings) {
+        return;
+    }
+
+    mappings.addEventListener('click', function (event) {
+        const button = event.target.closest(
+            '.supplier-importer__mapping-toggle'
+        );
+
+        if (!button || !mappings.contains(button)) {
+            return;
+        }
+
+        const panelId = button.getAttribute('aria-controls');
+        const panel = panelId
+            ? document.getElementById(panelId)
+            : null;
+
+        if (!panel) {
+            return;
+        }
+
+        const isExpanded = button.getAttribute('aria-expanded') === 'true';
+
+        button.setAttribute('aria-expanded', String(!isExpanded));
+        button.classList.toggle('is-open', !isExpanded);
+        panel.hidden = isExpanded;
+    });
+});

@@ -1,0 +1,224 @@
+.supplier-importer-global-progress {
+    position: fixed;
+    z-index: 100000;
+    bottom: 0;
+    right: 0;
+    width: 60%;
+    max-height: 80vh;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.supplier-importer-global-progress[hidden] {
+    display: none;
+}
+
+/* Один импорт */
+.supplier-importer-global-progress__item {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5em 0.75em;
+    color: #fff;
+    background: rgba(0, 0, 0, .8);
+    border-top: 1px solid rgba(255, 255, 255, .15);
+}
+
+.supplier-importer-global-progress__item+.supplier-importer-global-progress__item {
+    margin-top: 1px;
+}
+
+/* Компактная строка */
+.supplier-importer-global-progress__toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.supplier-importer-global-progress__toggle:hover,
+.supplier-importer-global-progress__toggle:focus {
+    color: #d8c5e8;
+    background: transparent;
+}
+
+.supplier-importer-global-progress__toggle:focus-visible {
+    outline: 2px solid #bba6c0;
+    outline-offset: 3px;
+}
+
+.supplier-importer-global-progress__summary {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Стрелочка */
+.supplier-importer-global-progress__arrow {
+    position: relative;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    margin-right: 3px;
+    border-right: 2px solid #fff;
+    border-bottom: 2px solid #fff;
+    transform: rotate(45deg);
+    transition: transform .2s ease;
+}
+
+.supplier-importer-global-progress__item.is-expanded .supplier-importer-global-progress__arrow {
+    transform: rotate(225deg);
+}
+
+/* Раскрывающаяся область */
+.supplier-importer-global-progress__details {
+    padding-top: 12px;
+}
+
+.supplier-importer-global-progress__details[hidden] {
+    display: none;
+}
+
+/* Заголовок подробностей */
+.supplier-importer-global-progress__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    color: #fff;
+}
+
+.supplier-importer-global-progress__title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.supplier-importer-global-progress__title strong {
+    font-size: 14px;
+    color: #fff;
+}
+
+.supplier-importer-global-progress__title span {
+    font-size: 13px;
+    color: #bba6c0;
+}
+
+.supplier-importer-global-progress__percent {
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+}
+
+/* Имя файла */
+.supplier-importer-global-progress__file {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #bba6c0;
+    overflow-wrap: anywhere;
+}
+
+/* Текст прогресса */
+.supplier-importer-global-progress__info {
+    margin-top: 8px;
+    font-size: 13px;
+    color: #fff;
+}
+
+/* Полоса прогресса */
+.supplier-importer-global-progress__bar {
+    position: relative;
+    height: 7px;
+    margin-top: 8px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, .2);
+    border-radius: 10px;
+}
+
+.supplier-importer-global-progress__bar>span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: #bba6c0;
+    border-radius: inherit;
+    transition: width .3s ease;
+}
+
+/* Неопределённый прогресс синхронизации */
+.supplier-importer-global-progress__bar--indeterminate>span {
+    position: absolute;
+    width: 35%;
+    animation: supplier-importer-progress-animation 1.5s ease-in-out infinite;
+}
+
+/* Статистика */
+.supplier-importer-global-progress__stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #bba6c0;
+}
+
+.supplier-importer-global-progress__stats strong {
+    color: #fff;
+}
+
+/* Анимация */
+@keyframes supplier-importer-progress-animation {
+    0% {
+        left: -35%;
+    }
+
+    100% {
+        left: 100%;
+    }
+}
+
+/* Планшеты и телефоны */
+@media screen and (max-width: 782px) {
+    .supplier-importer-global-progress {
+        width: 100%;
+        max-height: 70vh;
+    }
+
+    .supplier-importer-global-progress__item {
+        padding: 10px 12px;
+    }
+
+    .supplier-importer-global-progress__stats {
+        gap: 6px 12px;
+    }
+}
+
+/* Уменьшение анимации */
+@media (prefers-reduced-motion: reduce) {
+
+    .supplier-importer-global-progress__arrow,
+    .supplier-importer-global-progress__bar>span {
+        transition: none;
+    }
+
+    .supplier-importer-global-progress__bar--indeterminate>span {
+        animation: none;
+        left: 0;
+        width: 100%;
+        opacity: .5;
+    }
+}
