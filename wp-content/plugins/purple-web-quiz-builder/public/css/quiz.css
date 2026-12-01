@@ -1442,11 +1442,11 @@ a.quiz-help:hover {
     }
 
     .pwqb-quiz__contact-form>.pwqb-quiz__form-field {
-        width: calc(50% - .5em);
+        width: 100%;
     }
 
     .pwqb-quiz__contact-form .pwqb-quiz__consent {
-        width: 50%;
+        width: 100%;
         margin-top: 0;
     }
 
