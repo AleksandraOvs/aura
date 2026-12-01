@@ -631,10 +631,18 @@ a.quiz-help:hover {
     height: 30px;
 }
 
+.pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom .product-card__cart a {
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
+    padding: 5px;
+}
+
 .pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom {
     display: flex;
     flex-direction: row;
     align-items: center;
+    height: 30px;
     width: 100%;
     justify-content: space-between;
 
@@ -905,6 +913,14 @@ a.quiz-help:hover {
 .pwqb-popup__loading {
     padding: 40px 0;
     text-align: center;
+}
+
+@media (max-width: 1024px) {
+
+    .pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom .price span bdi,
+    .pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom .price span {
+        font-size: 16px;
+    }
 }
 
 @media (max-width: 600px) {
