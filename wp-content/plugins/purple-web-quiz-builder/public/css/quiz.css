@@ -1361,6 +1361,10 @@ a.quiz-help:hover {
         padding: .5em;
     }
 
+    .pwqb-quiz__answers .pwqb-quiz__answer span.pwqb-quiz__answer-content .pwqb-quiz__answer-content__inner {
+        width: calc(100% - 30px - .5em);
+    }
+
     .pwqb-quiz__answers .pwqb-quiz__answer.pwqb-quiz__answer--has-image span.pwqb-quiz__answer-content .pwqb-quiz__answer-content__inner {
         width: calc(100% - 30px - .5em);
     }
