@@ -57,7 +57,7 @@ window.PWQB.products = {
 
                 if (data.data.count > 0) {
                     new Swiper(result.querySelector('.pwqb-quiz__products-slider'), {
-                        slidesPerView: 1,
+                        slidesPerView: 2.3,
                         spaceBetween: 20,
                         navigation: {
                             nextEl: result.querySelector('.pwqb-quiz__products-next'),
@@ -65,12 +65,6 @@ window.PWQB.products = {
                         },
                         breakpoints: {
                             481: {
-                                slidesPerView: 2,
-                            },
-                            576: {
-                                slidesPerView: 3,
-                            },
-                            992: {
                                 slidesPerView: 2,
                             },
                             1400: {
