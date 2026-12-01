@@ -174,10 +174,17 @@
     gap: .5em;
     margin-top: 10px;
     display: flex;
-    flex-direction: column;
-    gap: 0;
+    flex-direction: row;
+    gap: .5em;
     font-size: 12px;
     color: #bba6c0;
+}
+
+.supplier-importer-global-progress__stats span {
+    display: flex;
+    flex-direction: column;
+    border: 1px dotted rgba(255, 255, 255, .2);
+
 }
 
 .supplier-importer-global-progress__stats strong {
