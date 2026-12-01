@@ -619,7 +619,11 @@ a.quiz-help:hover {
 }
 
 .pwqb-quiz__products-slider .swiper-wrapper li {
-    margin-top: 20px;
+    margin-top: 0;
+    padding: .5em;
+    box-shadow: 0 2px 2px rgba(0, 0, 0, .1);
+    border-radius: 3px;
+    background: #f8f8f8;
 }
 
 .pwqb-quiz__products-slider .swiper-wrapper .swiper-slide.product .product-card__bottom .product-card__cart a span {
@@ -1453,6 +1457,34 @@ a.quiz-help:hover {
     .pwqb-quiz__products-slider {
         margin-top: 0vh;
         overflow: visible;
+    }
+
+    .pwqb-quiz__contact-alternative {
+        font-size: 13px;
+    }
+
+    .pwqb-quiz__contact-offer h3 {
+        font-size: 18px;
+    }
+
+    .pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom {
+        flex-direction: column;
+    }
+
+    .pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom .product-card__cart {
+        width: 100%;
+    }
+
+    .pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom .product-card__cart a {
+        width: 100%;
+    }
+
+    .pwqb-quiz__products-slider .swiper-wrapper li .product-card__bottom .product-card__cart a svg {
+        display: none;
+    }
+
+    .pwqb-quiz__products-slider .swiper-wrapper .swiper-slide.product .product-card__bottom .product-card__cart a span {
+        display: block !important;
     }
 
 }
