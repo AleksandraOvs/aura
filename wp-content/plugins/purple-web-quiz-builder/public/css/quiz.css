@@ -435,6 +435,7 @@ section.pwqb-quiz__question--intro-step .pwqb-quiz__question-inner {
 .pwqb-quiz__button--next {
     color: #fff;
     background: var(--theme-color-primary, #614881);
+
 }
 
 .pwqb-quiz__button--next:hover {
@@ -463,7 +464,7 @@ a.quiz-help {
 }
 
 .pwqb-quiz__button--next:hover {
-    background: var(--white);
+    background: var(--theme-color-accent);
     border-color: var(--white);
     color: var(--theme-color-black);
 }
