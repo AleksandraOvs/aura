@@ -603,6 +603,7 @@
 }
 
 .pwqb-answer {
+    position: relative;
     display: flex;
     align-items: flex-start;
     padding: 2em .5em;
@@ -614,6 +615,21 @@
     border: 1px solid #e2e2e5;
     border-radius: 6px;
     width: calc(100% / 3 - 8px);
+
+}
+
+.pwqb-answers .pwqb-answer>button.button {
+    position: absolute;
+    right: .5em;
+    top: .5em;
+    padding: .5em;
+    min-height: max-content;
+    display: block;
+    line-height: 1;
+    font-size: 12px;
+    border-color: #f56464;
+    background: #f56464;
+    color: #fff;
 }
 
 .button.remove-answer {
