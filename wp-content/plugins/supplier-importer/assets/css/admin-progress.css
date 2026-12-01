@@ -4,6 +4,7 @@
     bottom: 0;
     right: 0;
     width: 60%;
+    max-width: 340px;
     max-height: 80vh;
     overflow-y: auto;
     margin: 0;
