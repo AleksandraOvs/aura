@@ -437,6 +437,10 @@ section.pwqb-quiz__question--intro-step .pwqb-quiz__question-inner {
     background: var(--theme-color-primary, #614881);
 }
 
+.pwqb-quiz__button--next:hover {
+    background: var(--theme-color-accent);
+}
+
 .intro-buttons {
     display: flex;
     width: 100%;
