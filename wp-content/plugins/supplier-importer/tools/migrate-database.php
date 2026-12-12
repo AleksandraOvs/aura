@@ -20,7 +20,7 @@ global $wpdb;
 // По умолчанию только проверка.
 // Изменения разрешены исключительно с аргументом --apply.
 $script_args = isset($args) && is_array($args) ? $args : [];
-$apply = in_array('--apply', $script_args, true);
+$apply = in_array('apply', $script_args, true);
 
 $tables = [
     $wpdb->prefix . 'supplier_imports' => [
