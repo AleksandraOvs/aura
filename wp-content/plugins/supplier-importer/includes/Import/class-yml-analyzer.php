@@ -108,14 +108,15 @@ class Yml_Analyzer
             return;
         }
 
-        if (!isset($category_counts[$category_name])) {
-            $category_counts[$category_name] = [
+        if (!isset($category_counts[$category_id])) {
+            $category_counts[$category_id] = [
+                'source' => $category_name,
                 'category_id' => $category_id,
                 'count' => 0,
             ];
         }
 
-        $category_counts[$category_name]['count']++;
+        $category_counts[$category_id]['count']++;
     }
 
     /**
@@ -216,9 +217,9 @@ class Yml_Analyzer
     {
         $result = [];
 
-        foreach ($category_counts as $source => $data) {
+        foreach ($category_counts as $data) {
             $result[] = [
-                'source' => $source,
+                'source' => $data['source'],
                 'category_id' => $data['category_id'],
                 'count' => $data['count'],
             ];

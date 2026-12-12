@@ -13,7 +13,7 @@ class Installer
      *
      * Увеличивать при изменении структуры таблиц.
      */
-    const DB_VERSION = '9';
+    const DB_VERSION = '11';
 
     private const DB_VERSION_OPTION = 'supplier_importer_db_version';
 
@@ -82,7 +82,7 @@ class Installer
     status VARCHAR(20) NOT NULL DEFAULT 'pending',
     total INT UNSIGNED NOT NULL DEFAULT 0,
     process_categories TINYINT(1) NOT NULL DEFAULT 1,
-process_attributes TINYINT(1) NOT NULL DEFAULT 1,
+    process_attributes TINYINT(1) NOT NULL DEFAULT 1,
     processed INT UNSIGNED NOT NULL DEFAULT 0,
     created INT UNSIGNED NOT NULL DEFAULT 0,
     updated INT UNSIGNED NOT NULL DEFAULT 0,
@@ -175,6 +175,8 @@ process_attributes TINYINT(1) NOT NULL DEFAULT 1,
             source_value VARCHAR(255) NOT NULL,
             source_parent VARCHAR(255) NOT NULL DEFAULT '',
             target_id BIGINT UNSIGNED NULL,
+            needs_review TINYINT(1) NOT NULL DEFAULT 0,
+            is_excluded TINYINT(1) NOT NULL DEFAULT 0,
             created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
@@ -186,5 +188,19 @@ process_attributes TINYINT(1) NOT NULL DEFAULT 1,
         ) {$charset_collate};";
 
         dbDelta($sql_mappings);
+
+        // Гарантированно добавляем колонку исключений,
+        // если dbDelta() по какой-либо причине её не создал.
+        $excluded_column = $wpdb->get_var(
+            "SHOW COLUMNS FROM {$mappings_table} LIKE 'is_excluded'"
+        );
+
+        if (!$excluded_column) {
+            $wpdb->query(
+                "ALTER TABLE {$mappings_table}
+        ADD COLUMN is_excluded TINYINT(1) NOT NULL DEFAULT 0
+        AFTER needs_review"
+            );
+        }
     }
 }

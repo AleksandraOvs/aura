@@ -17,17 +17,12 @@ class Feed_Attribute_Mapper
             ?: new Mapping_Resolver();
     }
 
+
     /**
      * Преобразовать исходные параметры фида
      * в формат Product_Attributes.
      *
-     * Вход:
-     * [
-     *     [
-     *         'name' => 'ЦветАбажура',
-     *         'value' => 'Белый',
-     *     ],
-     * ]
+     * Старый интерфейс оставляем для обратной совместимости.
      *
      * @param array  $params
      * @param string $supplier
@@ -38,7 +33,29 @@ class Feed_Attribute_Mapper
         array $params,
         $supplier
     ) {
+        $result = $this->map_with_exclusions(
+            $params,
+            $supplier
+        );
+
+        return $result['attributes'];
+    }
+
+    /**
+     * Преобразовать параметры фида и определить
+     * атрибуты, которые нельзя обновлять.
+     *
+     * @param array  $params
+     * @param string $supplier
+     *
+     * @return array
+     */
+    public function map_with_exclusions(
+        array $params,
+        $supplier
+    ) {
         $attributes = [];
+        $excluded_taxonomies = [];
 
         foreach ($params as $param) {
             if (!is_array($param)) {
@@ -65,23 +82,28 @@ class Feed_Attribute_Mapper
                 $source_name
             );
 
-            if (!$attribute) {
+            if (
+                !$attribute
+                || !empty($attribute['is_excluded'])
+            ) {
                 continue;
             }
 
             $taxonomy = $attribute['taxonomy'];
             $label = $attribute['label'];
 
-            $value = $attribute['is_mapped']
-                ? $this->resolve_attribute_value(
-                    $supplier,
-                    $source_name,
-                    $source_value,
-                    $taxonomy
-                )
-                : $source_value;
+            $value = $this->resolve_attribute_value(
+                $supplier,
+                $source_name,
+                $source_value,
+                $taxonomy,
+                $attribute['is_mapped']
+            );
 
             if ($value === '') {
+                // Исключение хотя бы одного значения блокирует
+                // обновление всего целевого атрибута.
+                $excluded_taxonomies[$taxonomy] = $taxonomy;
                 continue;
             }
 
@@ -111,8 +133,14 @@ class Feed_Attribute_Mapper
             ];
         }
 
-        return $result;
+        return [
+            'attributes' => $result,
+            'excluded_taxonomies' => array_values(
+                $excluded_taxonomies
+            ),
+        ];
     }
+
 
     /**
      * Определить целевой WooCommerce-атрибут.
@@ -127,6 +155,15 @@ class Feed_Attribute_Mapper
             $supplier,
             $source_name
         );
+
+        if (
+            is_array($mapping)
+            && !empty($mapping['is_excluded'])
+        ) {
+            return [
+                'is_excluded' => true,
+            ];
+        }
 
         if (
             is_array($mapping)
@@ -165,7 +202,8 @@ class Feed_Attribute_Mapper
     }
 
     /**
-     * Получить значение атрибута с учётом сопоставления.
+     * Получить значение атрибута с учётом сопоставления
+     * и исключений.
      *
      * @return string
      */
@@ -173,13 +211,28 @@ class Feed_Attribute_Mapper
         $supplier,
         $source_name,
         $source_value,
-        $taxonomy
+        $taxonomy,
+        $is_mapped
     ) {
         $mapping = $this->resolver->resolve_attribute_value(
             $supplier,
             $source_value,
             $source_name
         );
+
+        // Исключённое значение не импортируем.
+        if (
+            is_array($mapping)
+            && !empty($mapping['is_excluded'])
+        ) {
+            return '';
+        }
+
+        // Для несопоставленного атрибута сохраняем
+        // исходное значение.
+        if (!$is_mapped) {
+            return $source_value;
+        }
 
         if (
             !is_array($mapping)

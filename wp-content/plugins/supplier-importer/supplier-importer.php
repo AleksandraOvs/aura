@@ -3,7 +3,7 @@
 /**
  * Plugin Name: Supplier Importer
  * Description: Импорт товаров поставщиков в WooCommerce.
- * Version: 1.0.0
+ * Version: 9.1.2
  * Author: Purple Web
  */
 

@@ -8,23 +8,16 @@ if (!defined('ABSPATH')) {
 
 use Supplier_Importer\Suppliers\Feed_Mapper;
 use Supplier_Importer\Product\Product_Data;
-use Supplier_Importer\Import\Mapping_Repository;
-use Supplier_Importer\Import\Mapping_Resolver;
 
 class Crystal_Lux_Yml_Mapper implements Feed_Mapper
 {
     private $categories = [];
-    private $mapping_resolver;
 
     public function __construct(
         array $categories = [],
         $use_global_mappings = true
     ) {
         $this->categories = $categories;
-
-        $this->mapping_resolver = new Mapping_Resolver(
-            new Mapping_Repository()
-        );
     }
 
     public function get_format()
@@ -69,7 +62,7 @@ class Crystal_Lux_Yml_Mapper implements Feed_Mapper
             $brand = 'Crystal Lux';
         }
 
-        $attributes = [];
+        $source_attributes = [];
 
         foreach ($params as $name => $value) {
             $normalized_name = $this->normalize_param_name($name);
@@ -83,7 +76,7 @@ class Crystal_Lux_Yml_Mapper implements Feed_Mapper
                 continue;
             }
 
-            $attributes[] = [
+            $source_attributes[] = [
                 'name'  => $name,
                 'value' => $value,
             ];
@@ -99,6 +92,10 @@ class Crystal_Lux_Yml_Mapper implements Feed_Mapper
             'stock'
         );
 
+        $category_id = $this->scalar(
+            $record['categoryId'] ?? ''
+        );
+
         return Product_Data::from_array([
             'supplier'    => 'crystal_lux',
             'supplier_id' => $supplier_id,
@@ -106,9 +103,8 @@ class Crystal_Lux_Yml_Mapper implements Feed_Mapper
             'name'        => $this->scalar($record['model'] ?? ''),
             'brand'       => $brand,
             'barcode'     => $barcode,
-            'category'    => $this->get_category(
-                $record['categoryId'] ?? ''
-            ),
+            'category'    => $this->get_category($category_id),
+            'category_id' => $category_id,
             'url'         => $this->scalar($record['url'] ?? ''),
             'description' => $this->scalar(
                 $record['description'] ?? ''
@@ -123,7 +119,8 @@ class Crystal_Lux_Yml_Mapper implements Feed_Mapper
             'images'      => $this->extract_pictures(
                 $record['picture'] ?? []
             ),
-            'attributes'  => $attributes,
+            'source_attributes' => $source_attributes,
+            'attributes'  => [],
         ]);
     }
 
@@ -196,6 +193,9 @@ class Crystal_Lux_Yml_Mapper implements Feed_Mapper
         return array_values(array_unique($pictures));
     }
 
+    /**
+     * Получить исходный путь категории поставщика.
+     */
     private function get_category($category_id)
     {
         $category_id = $this->scalar($category_id);
@@ -214,57 +214,7 @@ class Crystal_Lux_Yml_Mapper implements Feed_Mapper
             return '';
         }
 
-        $category = (string) $category;
-
-        $mapping = $this->mapping_resolver->resolve_category(
-            'crystal_lux',
-            $category
-        );
-
-        if (
-            is_array($mapping)
-            && !empty($mapping['target_id'])
-        ) {
-            $mapped_category = $this->get_category_path(
-                (int) $mapping['target_id']
-            );
-
-            if ($mapped_category !== '') {
-                return $mapped_category;
-            }
-        }
-
-        return $category;
-    }
-
-    private function get_category_path($term_id)
-    {
-        $term = get_term($term_id, 'product_cat');
-
-        if (!$term || is_wp_error($term)) {
-            return '';
-        }
-
-        $parts = [];
-
-        while ($term) {
-            $parts[] = $term->name;
-
-            if ((int) $term->parent === 0) {
-                break;
-            }
-
-            $term = get_term(
-                (int) $term->parent,
-                'product_cat'
-            );
-
-            if (!$term || is_wp_error($term)) {
-                break;
-            }
-        }
-
-        return implode(' / ', array_reverse($parts));
+        return (string) $category;
     }
 
     /**

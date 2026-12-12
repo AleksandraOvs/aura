@@ -80,7 +80,7 @@ class Supplier_Feed_Settings
             ? sanitize_text_field($data['time'])
             : '03:00';
 
-        if (!in_array($format, ['csv', 'yml', 'xml'], true)) {
+        if (!in_array($format, ['yml', 'xml'], true)) {
             return false;
         }
 

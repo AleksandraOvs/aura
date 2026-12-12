@@ -11,10 +11,12 @@ use InvalidArgumentException;
 
 class Product_Categories
 {
+
     public function assign(
         WC_Product $product,
         $category_path,
-        $supplier = ''
+        $supplier = '',
+        $source_category_path = ''
     ) {
         if (!$product instanceof WC_Product) {
             throw new InvalidArgumentException(
@@ -23,6 +25,7 @@ class Product_Categories
         }
 
         $category_path = trim((string) $category_path);
+        $source_category_path = trim((string) $source_category_path);
 
         if ($category_path === '') {
             return [];
@@ -33,37 +36,58 @@ class Product_Categories
             $supplier
         );
 
-        \Supplier_Importer\Core\Logger::info(
-            'CATEGORY ASSIGN DEBUG: ' . wp_json_encode([
-                'product_id'   => $product->get_id(),
-                'supplier'     => $supplier,
-                'category_path' => $category_path,
-                'new_term_ids' => $term_ids,
-                'current_ids'  => $product->get_category_ids(),
-            ], JSON_UNESCAPED_UNICODE)
-        );
-
         if (empty($term_ids)) {
             return [];
         }
 
-        $current_ids = $product->get_category_ids();
+        $current_ids = array_map(
+            'intval',
+            $product->get_category_ids()
+        );
+
+        // Удаляем из товара все категории исходного пути поставщика.
+        if ($source_category_path !== '') {
+            $source_term_ids = $this->find_existing_path(
+                $source_category_path
+            );
+
+            if (!empty($source_term_ids)) {
+                $current_ids = array_values(
+                    array_diff(
+                        $current_ids,
+                        array_map('intval', $source_term_ids)
+                    )
+                );
+            }
+        }
 
         $category_ids = array_values(
             array_unique(
                 array_merge(
                     $current_ids,
-                    $term_ids
+                    array_map('intval', $term_ids)
                 )
             )
         );
 
-        $product->set_category_ids(
-            $category_ids
+        $product->set_category_ids($category_ids);
+
+        \Supplier_Importer\Core\Logger::info(
+            'CATEGORY ASSIGN DEBUG: ' . wp_json_encode([
+                'product_id'          => $product->get_id(),
+                'supplier'            => $supplier,
+                'source_category'     => $source_category_path,
+                'category_path'       => $category_path,
+                'removed_term_ids'    => $source_term_ids ?? [],
+                'new_term_ids'        => $term_ids,
+                'result_category_ids' => $category_ids,
+            ], JSON_UNESCAPED_UNICODE)
         );
 
         return $term_ids;
     }
+
+
     private function get_or_create_path(
         $category_path,
         $supplier = ''
@@ -219,5 +243,57 @@ class Product_Categories
         }
 
         return $term;
+    }
+
+
+    /**
+     * Получить ID существующего пути категорий без создания терминов.
+     *
+     * @param string $category_path
+     *
+     * @return array
+     */
+    private function find_existing_path($category_path)
+    {
+        $parts = preg_split(
+            '/\s*\/\s*/',
+            trim((string) $category_path)
+        );
+
+        $parts = array_values(
+            array_filter(
+                array_map('trim', $parts),
+                static function ($part) {
+                    return $part !== '';
+                }
+            )
+        );
+
+        if (empty($parts)) {
+            return [];
+        }
+
+        $parent_id = 0;
+        $term_ids = [];
+
+        foreach ($parts as $part) {
+            $terms = get_terms([
+                'taxonomy'   => 'product_cat',
+                'hide_empty' => false,
+                'parent'     => $parent_id,
+                'name'       => $part,
+            ]);
+
+            if (is_wp_error($terms) || empty($terms)) {
+                return [];
+            }
+
+            $term = reset($terms);
+
+            $parent_id = (int) $term->term_id;
+            $term_ids[] = $parent_id;
+        }
+
+        return $term_ids;
     }
 }

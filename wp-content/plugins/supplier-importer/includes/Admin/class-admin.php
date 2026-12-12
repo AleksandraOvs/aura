@@ -69,6 +69,8 @@ class Admin
         );
     }
 
+
+
     public function enqueue_assets($hook)
     {
         // Глобальные стили и скрипты прогресса.
@@ -108,16 +110,13 @@ class Admin
             );
         }
 
-        // Существующие файлы — только на странице импортера.
+        // Остальные скрипты — только на странице импортера.
         if ($hook !== 'toplevel_page_supplier-importer') {
             return;
         }
 
         $css_path = SUPPLIER_IMPORTER_PATH
             . 'assets/css/admin.css';
-
-        $js_path = SUPPLIER_IMPORTER_PATH
-            . 'assets/js/admin.js';
 
         wp_enqueue_style(
             'supplier-importer-admin',
@@ -128,18 +127,59 @@ class Admin
                 : SUPPLIER_IMPORTER_VERSION
         );
 
-        wp_enqueue_script(
-            'supplier-importer-admin',
-            SUPPLIER_IMPORTER_URL . 'assets/js/admin.js',
-            [],
-            file_exists($js_path)
-                ? filemtime($js_path)
-                : SUPPLIER_IMPORTER_VERSION,
-            true
-        );
+        // JavaScript-файлы административной части.
+        $js_path = SUPPLIER_IMPORTER_PATH . 'assets/js/';
+        $js_url  = SUPPLIER_IMPORTER_URL . 'assets/js/';
 
+        $admin_scripts = [
+            'supplier-importer-admin-logs' => [
+                'file' => 'admin-logs.js',
+                'deps' => [],
+            ],
+            'supplier-importer-admin-actions' => [
+                'file' => 'admin-actions.js',
+                'deps' => ['supplier-importer-admin-logs'],
+            ],
+            'supplier-importer-admin-mapping' => [
+                'file' => 'admin-mapping.js',
+                'deps' => ['supplier-importer-admin-logs'],
+            ],
+            'supplier-importer-admin-statistics' => [
+                'file' => 'admin-statistics.js',
+                'deps' => ['supplier-importer-admin-logs'],
+            ],
+            'supplier-importer-admin-category-mappings' => [
+                'file' => 'admin-category-mappings.js',
+                'deps' => ['supplier-importer-admin-logs'],
+            ],
+            'supplier-importer-admin-attribute-mappings' => [
+                'file' => 'admin-attribute-mappings.js',
+                'deps' => ['supplier-importer-admin-logs'],
+            ],
+            'supplier-importer-admin-scroll-top' => [
+                'file' => 'admin-scroll-top.js',
+                'deps' => [],
+            ],
+        ];
+
+        foreach ($admin_scripts as $handle => $script) {
+            $file = $script['file'];
+            $path = $js_path . $file;
+
+            wp_enqueue_script(
+                $handle,
+                $js_url . $file,
+                $script['deps'],
+                file_exists($path)
+                    ? filemtime($path)
+                    : SUPPLIER_IMPORTER_VERSION,
+                true
+            );
+        }
+
+        // Общие настройки AJAX для административных скриптов.
         wp_localize_script(
-            'supplier-importer-admin',
+            'supplier-importer-admin-logs',
             'supplierImporter',
             [
                 'ajaxUrl' => admin_url('admin-ajax.php'),
@@ -148,18 +188,20 @@ class Admin
         );
     }
 
+
+
     public function render_page()
     {
         $current_tab = isset($_GET['tab'])
             ? sanitize_key(wp_unslash($_GET['tab']))
-            : 'import';
+            : 'statistics';
 
         if (!in_array(
             $current_tab,
-            ['import', 'statistics', 'feeds', 'mappings'],
+            ['statistics', 'feeds', 'mappings'],
             true
         )) {
-            $current_tab = 'import';
+            $current_tab = 'statistics';
         }
 
 ?>
@@ -168,16 +210,6 @@ class Admin
             <h1>Импорт поставщиков</h1>
 
             <nav class="nav-tab-wrapper">
-                <a
-                    href="<?php echo esc_url(
-                                admin_url(
-                                    'admin.php?page=supplier-importer&tab=import'
-                                )
-                            ); ?>"
-                    class="nav-tab <?php echo $current_tab === 'import' ? 'nav-tab-active' : ''; ?>">
-                    Импорт
-                </a>
-
                 <a
                     href="<?php echo esc_url(
                                 admin_url(
@@ -217,322 +249,9 @@ class Admin
 
                 <?php (new Admin_Mappings())->render(); ?>
 
-            <?php else : ?>
-
-                <?php $this->render_import(); ?>
-
             <?php endif; ?>
 
         </div>
-    <?php
-    }
-
-    private function render_import()
-    {
-    ?>
-        <!-- CSV -->
-        <div class="supplier-importer__card">
-
-            <h2>Загрузка CSV</h2>
-
-            <p>
-                Выберите CSV-файл поставщика для импорта.
-            </p>
-
-            <form
-                id="supplier-import-form"
-                enctype="multipart/form-data">
-
-                <div class="supplier-importer__field">
-
-                    <label for="supplier-import-file">
-                        CSV-файл
-                    </label>
-
-                    <input
-                        type="file"
-                        id="supplier-import-file"
-                        name="file"
-                        accept=".csv,text/csv"
-                        required>
-
-                </div>
-
-                <div
-                    id="supplier-import-info"
-                    class="supplier-importer__info"
-                    hidden>
-                </div>
-
-                <div class="supplier-importer__field">
-                    <label>
-                        <input
-                            type="checkbox"
-                            name="skip_attributes"
-                            value="1">
-                        Не учитывать атрибуты товаров
-                    </label>
-                    <p class="description">
-                        Существующие атрибуты товаров останутся без изменений.
-                        Новые товары будут созданы без атрибутов из фида.
-                    </p>
-                </div>
-
-                <div class="supplier-importer__field">
-                    <label>
-                        <input
-                            type="checkbox"
-                            name="skip_categories"
-                            value="1">
-                        Не учитывать категории товаров
-                    </label>
-                    <p class="description">
-                        Существующие категории товаров останутся без изменений.
-                        Новые товары не получат категории из фида.
-                    </p>
-                </div>
-
-                <button
-                    type="submit"
-                    class="button button-primary"
-                    id="supplier-import-start">
-                    Начать импорт
-                </button>
-
-            </form>
-
-        </div>
-
-        <!-- YML -->
-        <div class="supplier-importer__card">
-
-            <h2>Загрузка YML</h2>
-
-            <p>
-                Загрузите YML-файл поставщика с компьютера.
-            </p>
-
-            <div class="notice notice-warning inline">
-                <p>
-                    Импорт выполняет полную синхронизацию каталога.
-                    Товары, отсутствующие в файле, будут сняты с публикации.
-                    Загружайте только полный актуальный файл поставщика.
-                </p>
-            </div>
-
-            <form
-                id="supplier-yml-upload-form"
-                enctype="multipart/form-data">
-
-                <div class="supplier-importer__field">
-
-                    <label for="supplier-yml-upload-file">
-                        YML-файл
-                    </label>
-
-                    <input
-                        type="file"
-                        id="supplier-yml-upload-file"
-                        name="file"
-                        accept=".yml,.yaml,application/xml,text/xml"
-                        required>
-
-                </div>
-
-                <div
-                    id="supplier-yml-upload-info"
-                    class="supplier-importer__info"
-                    hidden>
-                </div>
-
-                <div class="supplier-importer__field">
-                    <label>
-                        <input
-                            type="checkbox"
-                            name="skip_attributes"
-                            value="1">
-                        Не учитывать атрибуты товаров
-                    </label>
-                    <p class="description">
-                        Существующие атрибуты товаров останутся без изменений.
-                        Новые товары будут созданы без атрибутов из фида.
-                    </p>
-                </div>
-
-                <div class="supplier-importer__field">
-                    <label>
-                        <input
-                            type="checkbox"
-                            name="skip_categories"
-                            value="1">
-                        Не учитывать категории товаров
-                    </label>
-                    <p class="description">
-                        Существующие категории товаров останутся без изменений.
-                        Новые товары не получат категории из фида.
-                    </p>
-                </div>
-
-                <button
-                    type="submit"
-                    class="button button-primary"
-                    id="supplier-yml-upload-start">
-                    Начать импорт YML
-                </button>
-
-            </form>
-
-        </div>
-
-        <!-- Ручной запуск фида -->
-        <div class="supplier-importer__card">
-
-            <h2>Запуск фида по URL</h2>
-
-            <p>
-                Запустите импорт по URL, сохранённому в настройках фида.
-            </p>
-
-            <form id="supplier-feed-run-form">
-
-                <div class="supplier-importer__field">
-
-                    <label for="supplier-feed-run-supplier">
-                        Поставщик
-                    </label>
-
-                    <select
-                        id="supplier-feed-run-supplier"
-                        name="supplier_id"
-                        required>
-
-                        <option value="denkirs">
-                            Denkirs
-                        </option>
-
-                        <option value="maytoni">
-                            Maytoni
-                        </option>
-
-                        <option value="crystal_lux">
-                            Crystal Lux
-                        </option>
-
-                        <option value="citilux">
-                            CITILUX
-                        </option>
-
-                        <option value="lightstar">
-                            Lightstar
-                        </option>
-
-                    </select>
-
-                </div>
-
-                <div
-                    id="supplier-feed-run-info"
-                    class="supplier-importer__info"
-                    hidden>
-                </div>
-
-                <div class="supplier-importer__field">
-                    <label>
-                        <input
-                            type="checkbox"
-                            name="skip_attributes"
-                            value="1">
-                        Не учитывать атрибуты товаров
-                    </label>
-                    <p class="description">
-                        Существующие атрибуты товаров останутся без изменений.
-                        Новые товары будут созданы без атрибутов из фида.
-                    </p>
-                </div>
-
-                <div class="supplier-importer__field">
-                    <label>
-                        <input
-                            type="checkbox"
-                            name="skip_categories"
-                            value="1">
-                        Не учитывать категории товаров
-                    </label>
-                    <p class="description">
-                        Существующие категории товаров останутся без изменений.
-                        Новые товары не получат категории из фида.
-                    </p>
-                </div>
-
-                <button
-                    type="submit"
-                    class="button button-primary"
-                    id="supplier-feed-run-start">
-                    Запустить фид
-                </button>
-
-            </form>
-
-            <p class="description">
-                URL и параметры автоматической синхронизации
-                настраиваются во вкладке «Настройки фидов».
-            </p>
-
-        </div>
-
-        <!-- Существующие блоки CSV: не изменять -->
-        <div
-            id="supplier-import-mapping"
-            class="supplier-importer__mapping"
-            hidden>
-        </div>
-
-        <div
-            id="supplier-import-progress"
-            class="supplier-importer__card"
-            hidden>
-
-            <h2>Импорт</h2>
-
-            <div class="supplier-importer__progress">
-
-                <div
-                    id="supplier-import-progress-bar"
-                    class="supplier-importer__progress-bar">
-                </div>
-
-            </div>
-
-            <div class="supplier-importer__progress-info">
-
-                <strong id="supplier-import-progress-count">
-                    0 / 0
-                </strong>
-
-                <span id="supplier-import-progress-percent">
-                    0%
-                </span>
-
-            </div>
-
-            <div
-                id="supplier-import-progress-stats"
-                class="supplier-importer__stats">
-            </div>
-
-        </div>
-
-        <div
-            id="supplier-import-errors"
-            class="supplier-importer__card"
-            hidden>
-
-            <h2>Ошибки импорта</h2>
-
-            <div id="supplier-import-errors-list"></div>
-
-        </div>
-
     <?php
     }
 
@@ -1068,8 +787,6 @@ class Admin
 
         unset($log);
 
-        unset($log);
-
         wp_send_json_success(
             [
                 'logs' => $logs,
@@ -1104,7 +821,7 @@ class Admin
 
             'format' => isset($_POST['format'])
                 ? sanitize_text_field(wp_unslash($_POST['format']))
-                : 'csv',
+                : 'yml',
 
             'enabled' => isset($_POST['enabled']),
             'process_categories' => empty($_POST['skip_categories']),
@@ -1161,8 +878,6 @@ class Admin
             return;
         }
 
-        $settings = new Supplier_Feed_Settings();
-
         if (isset($_GET['feed_saved'])) {
             $feed_saved = sanitize_text_field(
                 wp_unslash($_GET['feed_saved'])
@@ -1208,7 +923,7 @@ class Admin
                             id="<?php echo esc_attr($id); ?>-url"
                             name="url"
                             value="<?php echo esc_attr($data['url']); ?>"
-                            placeholder="https://example.com/feed.csv">
+                            placeholder="https://example.com/feed.yml">
                     </p>
 
                     <p>
@@ -1219,7 +934,7 @@ class Admin
                         <select
                             id="<?php echo esc_attr($id); ?>-format"
                             name="format">
-                            <?php foreach (['csv', 'yml', 'xml'] as $format) : ?>
+                            <?php foreach (['yml', 'xml'] as $format) : ?>
                                 <option
                                     value="<?php echo esc_attr($format); ?>"
                                     <?php selected($data['format'], $format); ?>>

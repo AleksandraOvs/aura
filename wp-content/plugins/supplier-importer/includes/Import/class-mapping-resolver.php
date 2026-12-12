@@ -18,22 +18,57 @@ class Mapping_Resolver
     }
 
     /**
-     * Найти сопоставление категории.
+     * Найти применимое сопоставление категории.
      *
      * @param string $supplier
      * @param string $source_category
+     * @param string $source_parent
      *
      * @return array|null
      */
     public function resolve_category(
         $supplier,
-        $source_category
+        $source_category,
+        $source_parent = ''
     ) {
         return $this->resolve(
             $supplier,
             'category',
             $source_category,
-            ''
+            $source_parent
+        );
+    }
+
+    /**
+     * Найти правило категории, включая неподтверждённое.
+     *
+     * @param string $supplier
+     * @param string $source_category
+     * @param string $source_parent
+     *
+     * @return array|null
+     */
+    public function find_category_rule(
+        $supplier,
+        $source_category,
+        $source_parent = ''
+    ) {
+        $supplier = trim((string) $supplier);
+        $source_category = trim((string) $source_category);
+        $source_parent = trim((string) $source_parent);
+
+        if (
+            $supplier === ''
+            || $source_category === ''
+        ) {
+            return null;
+        }
+
+        return $this->repository->find_with_fallback(
+            $supplier,
+            'category',
+            $source_category,
+            $source_parent
         );
     }
 
@@ -80,7 +115,7 @@ class Mapping_Resolver
     }
 
     /**
-     * Универсальный поиск сопоставления.
+     * Универсальный поиск применимого сопоставления.
      *
      * @param string $supplier
      * @param string $type
@@ -106,11 +141,27 @@ class Mapping_Resolver
             return null;
         }
 
-        return $this->repository->find_with_fallback(
+        $mapping = $this->repository->find_with_fallback(
             $supplier,
             $type,
             $source_value,
             $source_parent
         );
+
+        if (!$mapping) {
+            return null;
+        }
+
+        // Исключение имеет приоритет над проверкой сопоставления.
+        if (!empty($mapping['is_excluded'])) {
+            return $mapping;
+        }
+
+        // Неподтверждённое правило не применяется.
+        if (!empty($mapping['needs_review'])) {
+            return null;
+        }
+
+        return $mapping;
     }
 }

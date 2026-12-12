@@ -18,12 +18,9 @@ class Maytoni_Yml_Mapper implements Feed_Mapper
      */
     private $categories = [];
 
-    private $mapper;
-
     public function __construct(array $categories = [])
     {
         $this->categories = $categories;
-        $this->mapper = new Maytoni_Mapper(true);
     }
 
     public function get_format()
@@ -32,7 +29,10 @@ class Maytoni_Yml_Mapper implements Feed_Mapper
     }
 
     /**
-     * Преобразовать YML offer в существующий формат Maytoni mapper.
+     * Преобразовать YML offer в Product_Data.
+     *
+     * Сопоставления категорий и атрибутов здесь не применяются.
+     * Исходные параметры сохраняются в source_attributes.
      */
     public function map(array $record)
     {
@@ -41,62 +41,15 @@ class Maytoni_Yml_Mapper implements Feed_Mapper
         $params = $this->extract_params(
             $record['param'] ?? []
         );
-        $source_params = $params;
 
+        $source_attributes = [];
 
-
-        // Приводим известные названия параметров YML
-        // к ключам, которые ожидает Maytoni_Mapper.
-        $param_aliases = [
-            'Коллекция' => 'collection_name',
-            'Серия' => 'series_name',
-            'Гарантия (лет)' => 'Гарантия',
-            'Мощность (W)' => 'Мощность',
-            'Цветовая температура (K)' => 'ЦветоваяТемпература',
-            'IP' => 'ingress_protection_rating',
-        ];
-
-        foreach ($param_aliases as $source => $target) {
-            if (!isset($params[$source])) {
-                continue;
-            }
-
-            if (isset($params[$target])) {
-                $params[$target] = $this->merge_values(
-                    $params[$target],
-                    $params[$source]
-                );
-            } else {
-                $params[$target] = $params[$source];
-            }
+        foreach ($params as $name => $value) {
+            $source_attributes[] = [
+                'name'  => $name,
+                'value' => $value,
+            ];
         }
-
-        $row = [];
-
-        $row['_supplier_attributes'] = $source_params;
-
-        $row['id'] = $attributes['id'] ?? '';
-        $row['vendorCode'] = $this->scalar(
-            $record['vendorCode'] ?? ''
-        );
-        $row['name'] = $this->scalar(
-            $record['name'] ?? ''
-        );
-        $row['url'] = $this->scalar(
-            $record['url'] ?? ''
-        );
-        $row['price'] = $this->scalar(
-            $record['price'] ?? ''
-        );
-        $row['description'] = $this->scalar(
-            $record['description'] ?? ''
-        );
-        $row['barcode'] = $this->scalar(
-            $record['barcode'] ?? ''
-        );
-
-        $row['brand_name'] = $params['Бренд']
-            ?? $this->scalar($record['vendor'] ?? '');
 
         $category_id = $this->scalar(
             $record['categoryId'] ?? ''
@@ -105,72 +58,103 @@ class Maytoni_Yml_Mapper implements Feed_Mapper
         $category = $this->categories[$category_id] ?? null;
 
         if (is_array($category)) {
-            $row['Категория'] = $category['path']
+            $category_path = $category['path']
                 ?? $category['name']
                 ?? '';
         } elseif (is_scalar($category)) {
             // Совместимость со старым форматом справочника.
-            $row['Категория'] = (string) $category;
+            $category_path = (string) $category;
         } else {
-            $row['Категория'] = '';
+            $category_path = '';
         }
+
+        $price = $this->scalar(
+            $record['price'] ?? ''
+        );
+
+        if ($price === '') {
+            $price = null;
+        }
+
+        $brand = isset($params['Бренд'])
+            ? $params['Бренд']
+            : $this->scalar($record['vendor'] ?? '');
+
+        $product_data = Product_Data::from_array([
+            'supplier' => 'maytoni',
+
+            'supplier_id' => $this->scalar(
+                $attributes['id'] ?? ''
+            ),
+
+            'sku' => $this->scalar(
+                $record['vendorCode'] ?? ''
+            ),
+
+            'name' => $this->scalar(
+                $record['name'] ?? ''
+            ),
+
+            'type' => $params['ВидНоменклатуры'] ?? '',
+
+            'brand' => $brand,
+
+            'barcode' => $this->scalar(
+                $record['barcode'] ?? ''
+            ),
+
+            'category' => $category_path,
+            'category_id' => $category_id,
+
+            'url' => $this->scalar(
+                $record['url'] ?? ''
+            ),
+
+            'description' => $this->scalar(
+                $record['description'] ?? ''
+            ),
+
+            'price' => $price,
+
+            'stock' => $this->get_stock(
+                $params,
+                $record,
+                $attributes
+            ),
+
+            'images' => $this->get_images(
+                $record['picture'] ?? []
+            ),
+
+            'source_attributes' => $source_attributes,
+
+            // Будет заполнено общим Mapping Processor.
+            'attributes' => [],
+
+            'meta' => [
+                'full_name' => $params['Полное наименование'] ?? '',
+
+                'instruction' => $this->scalar(
+                    $record['instruction'] ?? ''
+                ),
+
+                'model_3d' => $params['3D-модель'] ?? '',
+
+                'video' => $this->get_first_video($params),
+            ],
+        ]);
 
         \Supplier_Importer\Core\Logger::info(
             'MAYTONI YML ROW DEBUG',
             [
-                'id' => $row['id'],
-                'vendorCode' => $row['vendorCode'],
-                'name' => $row['name'],
-                'price' => $row['price'],
-                'category' => $row['Категория'],
+                'id' => $product_data->get_supplier_id(),
+                'vendorCode' => $product_data->get_sku(),
+                'name' => $product_data->get_name(),
+                'price' => $product_data->get_price(),
+                'category' => $product_data->get('category'),
+                'category_id' => $product_data->get_category_id(),
             ]
         );
-
-        $row['Stock'] = $this->get_stock(
-            $params,
-            $record,
-            $attributes
-        );
-
-        $row['Полное наименование'] =
-            $params['Полное наименование'] ?? '';
-
-        $row['Инструкция'] = $this->scalar(
-            $record['instruction'] ?? ''
-        );
-
-        // Сохраняем изображения в исходном порядке.
-        $pictures = $this->as_list(
-            $record['picture'] ?? []
-        );
-
-        foreach ($pictures as $index => $picture) {
-            $row['Фото' . ($index + 1)] = $this->scalar(
-                $picture
-            );
-        }
-
-        // Переносим параметры в поля Maytoni_Mapper.
-        foreach ($params as $name => $value) {
-            if (!array_key_exists($name, $row)) {
-                $row[$name] = $value;
-            }
-        }
-
-
-        // Не подставляем искусственный ноль,
-        // если цена отсутствует.
-        if ($row['price'] === '') {
-            $row['price'] = null;
-        }
-
-        $product_data = $this->mapper->map($row);
-
-        if (!$product_data instanceof Product_Data) {
-            throw new \UnexpectedValueException(
-                'Maytoni mapper должен возвращать Product_Data.'
-            );
-        }
 
         return $product_data;
     }
@@ -183,7 +167,6 @@ class Maytoni_Yml_Mapper implements Feed_Mapper
     private function extract_params($source)
     {
         $params = [];
-
 
         foreach ($this->as_list($source) as $item) {
             if (!is_array($item)) {
@@ -280,6 +263,48 @@ class Maytoni_Yml_Mapper implements Feed_Mapper
         }
 
         return null;
+    }
+
+    /**
+     * Получить изображения.
+     */
+    private function get_images($source)
+    {
+        $images = [];
+
+        foreach ($this->as_list($source) as $picture) {
+            $picture = $this->scalar($picture);
+
+            if (
+                $picture === ''
+                || !filter_var($picture, FILTER_VALIDATE_URL)
+            ) {
+                continue;
+            }
+
+            $images[] = $picture;
+        }
+
+        return array_values(
+            array_unique($images)
+        );
+    }
+
+    /**
+     * Получить первое доступное видео.
+     */
+    private function get_first_video(array $params)
+    {
+        foreach (['Видео1', 'Видео2'] as $key) {
+            if (
+                isset($params[$key])
+                && $params[$key] !== ''
+            ) {
+                return $params[$key];
+            }
+        }
+
+        return '';
     }
 
     /**

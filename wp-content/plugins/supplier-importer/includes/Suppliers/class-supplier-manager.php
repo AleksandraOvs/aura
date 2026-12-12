@@ -54,46 +54,6 @@ class Supplier_Manager
     }
 
     /**
-     * Определить поставщика по заголовкам CSV.
-     *
-     * @param array $headers
-     *
-     * @return Supplier|null
-     */
-    public function detect($headers)
-    {
-        foreach ($this->suppliers as $supplier) {
-            if (!method_exists($supplier, 'supports')) {
-                continue;
-            }
-
-            if ($supplier->supports($headers)) {
-                return $supplier;
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Определить ID поставщика по заголовкам.
-     *
-     * @param array $headers
-     *
-     * @return string|null
-     */
-    public function detect_id($headers)
-    {
-        $supplier = $this->detect($headers);
-
-        if (!$supplier) {
-            return null;
-        }
-
-        return $supplier->get_id();
-    }
-
-    /**
      * Проверить существование поставщика.
      *
      * @param string $id

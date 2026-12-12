@@ -22,7 +22,7 @@ class Yml_Import_Processor
     private $repository;
     private $error_repository;
     private $on_success;
-    private $attribute_mapper;
+    private $mapping_processor;
 
 
     public function __construct(
@@ -46,7 +46,12 @@ class Yml_Import_Processor
         );
         $this->product_finder = new Product_Finder();
 
-        $this->attribute_mapper = new Feed_Attribute_Mapper();
+        $this->mapping_processor = new Mapping_Processor(
+            null,
+            null,
+            $session->get_process_categories(),
+            $session->get_process_attributes()
+        );
 
         $this->repository = new Import_Repository();
         $this->error_repository = new Import_Error_Repository();
@@ -331,32 +336,14 @@ class Yml_Import_Processor
                 );
             }
 
-            /*
- * Преобразуем исходные параметры фида
- * в глобальные атрибуты WooCommerce.
- */
-            if (
-                $this->session->get_process_attributes()
-                && in_array(
-                    $product_data->get_supplier(),
-                    ['citilux', 'lightstar'],
-                    true
-                )
-            ) {
-                $product_attributes = $this->attribute_mapper->map(
-                    $product_data->get_attributes(),
-                    $product_data->get_supplier()
-                );
 
-                $product_data = \Supplier_Importer\Product\Product_Data::from_array(
-                    array_merge(
-                        $product_data->to_array(),
-                        [
-                            'attributes' => $product_attributes,
-                        ]
-                    )
-                );
-            }
+            /*
+ * Применяем общие сопоставления категорий
+ * и атрибутов для YML/XML-поставщиков.
+ */
+            $product_data = $this->mapping_processor->process(
+                $product_data
+            );
         } catch (\Throwable $e) {
             $this->save_error(
                 $row_number,

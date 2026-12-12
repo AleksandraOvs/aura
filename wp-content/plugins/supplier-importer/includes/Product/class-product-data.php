@@ -27,7 +27,9 @@ class Product_Data
      */
     private const ARRAY_FIELDS = [
         'images',
+        'source_attributes',
         'attributes',
+        'excluded_taxonomies',
         'meta',
     ];
 
@@ -35,21 +37,24 @@ class Product_Data
      * Поля нормализованного товара.
      */
     private const DEFAULTS = [
-        'supplier'    => '',
-        'supplier_id' => '',
-        'sku'         => '',
-        'name'        => '',
-        'type'        => '',
-        'brand'       => '',
-        'barcode'     => '',
-        'category'    => '',
-        'url'         => '',
-        'description' => '',
-        'price'       => null,
-        'stock'       => null,
-        'images'      => [],
-        'attributes'  => [],
-        'meta'        => [],
+        'supplier'         => '',
+        'supplier_id'      => '',
+        'sku'              => '',
+        'name'             => '',
+        'type'             => '',
+        'brand'            => '',
+        'barcode'          => '',
+        'category'         => '',
+        'category_id'      => '',
+        'url'              => '',
+        'description'      => '',
+        'price'            => null,
+        'stock'            => null,
+        'images'           => [],
+        'source_attributes' => [],
+        'attributes'       => [],
+        'excluded_taxonomies' => [],
+        'meta'             => [],
     ];
 
     /**
@@ -65,6 +70,16 @@ class Product_Data
             throw new InvalidArgumentException(
                 'Product_Data ожидает массив.'
             );
+        }
+
+        /*
+         * Временная обратная совместимость.
+         *
+         * Если старый маппер не передал source_attributes,
+         * сохраняем его attributes как исходные данные.
+         */
+        if (!array_key_exists('source_attributes', $data)) {
+            $data['source_attributes'] = $data['attributes'] ?? [];
         }
 
         $product = new self();
@@ -123,6 +138,27 @@ class Product_Data
                 )
             );
         }
+
+        $this->data['excluded_taxonomies'] = array_values(
+            array_unique(
+                array_filter(
+                    array_map(
+                        'trim',
+                        array_map(
+                            'strval',
+                            $this->data['excluded_taxonomies']
+                        )
+                    ),
+                    static function ($taxonomy) {
+                        return $taxonomy !== '';
+                    }
+                )
+            )
+        );
+
+        $this->data['category_id'] = is_scalar($this->data['category_id'])
+            ? trim((string) $this->data['category_id'])
+            : '';
     }
 
     /**
@@ -314,6 +350,16 @@ class Product_Data
     }
 
     /**
+     * ID категории у поставщика.
+     *
+     * @return string
+     */
+    public function get_category_id()
+    {
+        return $this->data['category_id'];
+    }
+
+    /**
      * Цена.
      *
      * @return float|null
@@ -344,13 +390,42 @@ class Product_Data
     }
 
     /**
-     * Атрибуты.
+     * Исходные атрибуты поставщика.
+     *
+     * Формат:
+     * [
+     *     [
+     *         'name'  => 'Цвет',
+     *         'value' => 'Белый',
+     *     ],
+     * ]
+     *
+     * @return array
+     */
+    public function get_source_attributes()
+    {
+        return $this->data['source_attributes'];
+    }
+
+    /**
+     * Итоговые атрибуты для WooCommerce.
      *
      * @return array
      */
     public function get_attributes()
     {
         return $this->data['attributes'];
+    }
+
+    /**
+     * Таксономии, которые нельзя обновлять
+     * из-за исключённых значений атрибутов.
+     *
+     * @return array
+     */
+    public function get_excluded_taxonomies()
+    {
+        return $this->data['excluded_taxonomies'];
     }
 
     /**
@@ -366,7 +441,6 @@ class Product_Data
     /**
      * Проверка цены.
      *
-     * Позволяет отличить:
      * null = поставщик цену не передал
      * 0    = поставщик реально передал нулевую цену
      */

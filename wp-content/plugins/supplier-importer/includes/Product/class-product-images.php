@@ -83,12 +83,9 @@ class Product_Images
             if (!$attachment_id || !is_numeric($attachment_id)) {
                 Logger::info(
                     'IMAGE DEBUG: INVALID ATTACHMENT ID'
+                        . ' url=' . $image_url
                 );
 
-                return 0;
-            }
-
-            if (!$attachment_id) {
                 continue;
             }
 
@@ -289,11 +286,7 @@ class Product_Images
 
         $file_path = $webp_file;
         $mime_type = 'image/webp';
-
-        $file_name = pathinfo(
-            $file_name,
-            PATHINFO_FILENAME
-        ) . '.webp';
+        $file_name = pathinfo($file_name, PATHINFO_FILENAME) . '.webp';
 
         Logger::info(
             'IMAGE DEBUG: WEBP CONVERTED'
@@ -400,6 +393,13 @@ class Product_Images
         /*
      * 1. Скачиваем оригинальное изображение.
      */
+        Logger::info(
+            'IMAGE DEBUG: DOWNLOAD START'
+                . ' url=' . $image_url
+                . ' elapsed=' . round(microtime(true) - $start, 2)
+                . ' sec'
+        );
+
         $original_tmp_file = download_url(
             $image_url,
             30
@@ -549,6 +549,58 @@ class Product_Images
                     . ' MB'
             );
 
+
+            // Сначала определяем редактор — WordPress при необходимости загрузит его класс.
+            $selected_editor = _wp_image_editor_choose([
+                'mime_type' => $mime_type,
+                'selected_file_editor' => _wp_image_editor_choose([
+                    'mime_type' => $mime_type,
+                    'filename' => $tmp_file,
+                ]),
+            ]);
+
+            // Теперь классы редакторов уже могут быть загружены.
+            $imagick_supports = class_exists('\WP_Image_Editor_Imagick')
+                ? \WP_Image_Editor_Imagick::supports_mime_type($mime_type)
+                : null;
+
+            $gd_supports = class_exists('\WP_Image_Editor_GD')
+                ? \WP_Image_Editor_GD::supports_mime_type($mime_type)
+                : null;
+
+            $image_info = @getimagesize($tmp_file);
+
+            Logger::info(
+                'IMAGE DEBUG: EDITOR CHECK ' . wp_json_encode([
+                    'sapi' => PHP_SAPI,
+                    'php_version' => PHP_VERSION,
+
+                    'file' => basename($tmp_file),
+                    'file_exists' => is_file($tmp_file),
+                    'file_size' => $final_size,
+                    'file_mime' => wp_check_filetype($tmp_file),
+                    'image_info' => $image_info,
+
+                    'mime_type' => $mime_type,
+                    'extension' => pathinfo($tmp_file, PATHINFO_EXTENSION),
+
+                    'imagick_loaded' => extension_loaded('imagick'),
+                    'imagick_version' => extension_loaded('imagick')
+                        ? phpversion('imagick')
+                        : null,
+
+                    'imagick_webp' => extension_loaded('imagick')
+                        ? \Imagick::queryFormats('WEBP')
+                        : [],
+
+                    'imagick_supports_mime' => $imagick_supports,
+                    'gd_supports_mime' => $gd_supports,
+                    'selected_editor' => $selected_editor,
+
+                    'memory_limit' => ini_get('memory_limit'),
+                    'max_execution_time' => ini_get('max_execution_time'),
+                ])
+            );
             /*
  * Ограничиваем генерацию размеров только
  * для текущего изображения поставщика.
@@ -588,6 +640,15 @@ class Product_Images
                 PHP_INT_MAX
             );
 
+            $editor_filter = static function ($editors) {
+                return ['WP_Image_Editor_GD'];
+            };
+
+            add_filter(
+                'wp_image_editors',
+                $editor_filter,
+                PHP_INT_MAX
+            );
             try {
                 $attachment_id = @media_handle_sideload(
                     $file,
@@ -603,6 +664,12 @@ class Product_Images
                 remove_filter(
                     'intermediate_image_sizes_advanced',
                     $image_sizes_filter,
+                    PHP_INT_MAX
+                );
+
+                remove_filter(
+                    'wp_image_editors',
+                    $editor_filter,
                     PHP_INT_MAX
                 );
             }

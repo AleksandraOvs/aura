@@ -121,7 +121,8 @@ class Product_Updater
                     $this->product_categories->assign(
                         $product,
                         $category_path,
-                        $product_data->get_supplier()
+                        $product_data->get_supplier(),
+                        $product_data->get('source_category', '')
                     );
                 }
 
@@ -156,13 +157,28 @@ class Product_Updater
         if ($this->process_attributes) {
             $start = microtime(true);
 
+            $attributes = $product_data->get_attributes();
+
+            $excluded_taxonomies =
+                $product_data->get_excluded_taxonomies();
+
+            if (!empty($excluded_taxonomies)) {
+                foreach ($excluded_taxonomies as $taxonomy) {
+                    unset($attributes[$taxonomy]);
+                }
+            }
+
             $this->product_attributes->assign(
                 $product,
-                $product_data->get_attributes()
+                $attributes
             );
 
             \Supplier_Importer\Core\Logger::info(
                 'UPDATE DEBUG: attributes SKU=' . $sku
+                    . ', excluded=' . wp_json_encode(
+                        $excluded_taxonomies,
+                        JSON_UNESCAPED_UNICODE
+                    )
                     . ', time=' . round(microtime(true) - $start, 2) . ' sec'
             );
         }

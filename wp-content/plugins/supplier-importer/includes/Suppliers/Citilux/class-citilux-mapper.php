@@ -8,8 +8,6 @@ if (!defined('ABSPATH')) {
 
 use Supplier_Importer\Suppliers\Feed_Mapper;
 use Supplier_Importer\Product\Product_Data;
-use Supplier_Importer\Import\Mapping_Repository;
-use Supplier_Importer\Import\Mapping_Resolver;
 
 class Citilux_Mapper implements Feed_Mapper
 {
@@ -20,35 +18,19 @@ class Citilux_Mapper implements Feed_Mapper
      */
     private $categories = [];
 
-    private $mapping_repository;
-
-    private $mapping_resolver;
-
-    private $use_global_mappings = true;
-
     /**
      * @param array $categories Справочник категорий.
-     * @param bool  $use_global_mappings Использовать глобальные сопоставления.
+     * @param bool  $use_global_mappings Оставлен для совместимости вызова.
      */
     public function __construct(
         array $categories = [],
         $use_global_mappings = true
     ) {
         $this->categories = $categories;
-
-        $this->mapping_repository = new Mapping_Repository();
-
-        $this->mapping_resolver = new Mapping_Resolver(
-            $this->mapping_repository
-        );
-
-        $this->use_global_mappings = (bool) $use_global_mappings;
     }
 
     /**
      * Формат фида.
-     *
-     * @return string
      */
     public function get_format()
     {
@@ -57,10 +39,6 @@ class Citilux_Mapper implements Feed_Mapper
 
     /**
      * Преобразовать XML offer в Product_Data.
-     *
-     * @param array $record
-     *
-     * @return Product_Data
      */
     public function map(array $record)
     {
@@ -78,6 +56,10 @@ class Citilux_Mapper implements Feed_Mapper
             $record['name'] ?? ''
         );
 
+        $category_id = $this->scalar(
+            $record['categoryId'] ?? ''
+        );
+
         $data = [
             'supplier'     => 'citilux',
             'supplier_id'  => $supplier_id,
@@ -89,9 +71,8 @@ class Citilux_Mapper implements Feed_Mapper
             'barcode'      => $this->scalar(
                 $record['barcode'] ?? ''
             ),
-            'category' => $this->get_category(
-                $record['categoryId'] ?? ''
-            ),
+            'category'     => $this->get_category($category_id),
+            'category_id'  => $category_id,
             'url'          => $this->scalar(
                 $record['url'] ?? ''
             ),
@@ -108,23 +89,20 @@ class Citilux_Mapper implements Feed_Mapper
             'images'       => $this->extract_pictures(
                 $record['picture'] ?? []
             ),
-            'attributes'   => $this->extract_params(
+            'source_attributes' => $this->extract_params(
                 $record['param'] ?? []
             ),
+            'attributes'   => [],
         ];
 
         return Product_Data::from_array($data);
     }
 
     /**
-     * Извлечь параметры товара.
+     * Извлечь исходные параметры товара.
      *
      * Каждый параметр сохраняется отдельно,
      * без объединения значений.
-     *
-     * @param mixed $source
-     *
-     * @return array
      */
     private function extract_params($source)
     {
@@ -166,10 +144,6 @@ class Citilux_Mapper implements Feed_Mapper
 
     /**
      * Извлечь URL изображений.
-     *
-     * @param mixed $source
-     *
-     * @return array
      */
     private function extract_pictures($source)
     {
@@ -189,103 +163,15 @@ class Citilux_Mapper implements Feed_Mapper
     }
 
     /**
-     * Получить категорию с учётом индивидуальных и глобальных сопоставлений.
-     *
-     * Приоритет:
-     * 1. Индивидуальное сопоставление CITILUX.
-     * 2. Глобальное сопоставление (*).
-     * 3. Исходный путь категории из фида.
-     *
-     * @param mixed $category_id ID категории из фида.
-     *
-     * @return string
+     * Получить исходный путь категории поставщика.
      */
     private function get_category($category_id)
     {
-        // Получаем исходный путь категории CITILUX.
-        $category = $this->resolve_category($category_id);
-
-        if ($category === '') {
-            return '';
-        }
-
-        $mapping = $this->use_global_mappings
-            ? $this->mapping_resolver->resolve_category(
-                'citilux',
-                $category
-            )
-            : $this->mapping_repository->find(
-                'citilux',
-                'category',
-                $category,
-                ''
-            );
-
-        if (
-            is_array($mapping)
-            && !empty($mapping['target_id'])
-        ) {
-            $mapped_category = $this->get_category_path(
-                (int) $mapping['target_id']
-            );
-
-            if ($mapped_category !== '') {
-                return $mapped_category;
-            }
-        }
-
-        // Нет сопоставления или целевая категория удалена.
-        // Используем исходный путь из фида.
-        return $category;
-    }
-
-    /**
-     * Получить полный путь категории WooCommerce по ID термина.
-     *
-     * @param int $term_id ID категории.
-     *
-     * @return string
-     */
-    private function get_category_path($term_id)
-    {
-        $term = get_term($term_id, 'product_cat');
-
-        if (!$term || is_wp_error($term)) {
-            return '';
-        }
-
-        $parts = [];
-
-        while ($term) {
-            $parts[] = $term->name;
-
-            if ((int) $term->parent === 0) {
-                break;
-            }
-
-            $term = get_term(
-                (int) $term->parent,
-                'product_cat'
-            );
-
-            if (!$term || is_wp_error($term)) {
-                break;
-            }
-        }
-
-        if (empty($parts)) {
-            return '';
-        }
-
-        return implode(' / ', array_reverse($parts));
+        return $this->resolve_category($category_id);
     }
 
     /**
      * Получить название категории по ID.
-     *
-     * @param mixed $category_id
-     *
-     * @return string
      */
     private function resolve_category($category_id)
     {
@@ -319,14 +205,9 @@ class Citilux_Mapper implements Feed_Mapper
     /**
      * Определить остаток товара.
      *
-     * available="false"              → 0
-     * available="true" + count      → count
-     * available="true" без count    → null
-     *
-     * @param array $attributes Атрибуты offer.
-     * @param array $record     Данные offer.
-     *
-     * @return int|float|null
+     * available="false"          → 0
+     * available="true" + count   → count
+     * available="true" без count → null
      */
     private function get_stock(array $attributes, array $record)
     {
@@ -365,13 +246,6 @@ class Citilux_Mapper implements Feed_Mapper
 
     /**
      * Привести значение XML к строке.
-     *
-     * Xml_Reader может возвращать как строку,
-     * так и массив с ключом @value.
-     *
-     * @param mixed $value
-     *
-     * @return string
      */
     private function scalar($value)
     {
@@ -392,10 +266,6 @@ class Citilux_Mapper implements Feed_Mapper
 
     /**
      * Привести значение к списку.
-     *
-     * @param mixed $value
-     *
-     * @return array
      */
     private function as_list($value)
     {
@@ -419,10 +289,6 @@ class Citilux_Mapper implements Feed_Mapper
 
     /**
      * Нормализовать название параметра.
-     *
-     * @param string $name
-     *
-     * @return string
      */
     private function normalize_param_name($name)
     {

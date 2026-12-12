@@ -7,14 +7,10 @@ if (!defined('ABSPATH')) {
 }
 
 use Supplier_Importer\AJAX\Ajax_Errors;
-use Supplier_Importer\AJAX\Ajax_Import;
-use Supplier_Importer\AJAX\Ajax_Process;
 use Supplier_Importer\AJAX\Ajax_Mapping;
-use Supplier_Importer\AJAX\Ajax_Feed_Import;
 
 use Supplier_Importer\Admin\Admin;
 
-use Supplier_Importer\Suppliers\Denkirs\Denkirs;
 use Supplier_Importer\Suppliers\Maytoni\Maytoni;
 use Supplier_Importer\Suppliers\CrystalLux\Crystal_Lux;
 use Supplier_Importer\Suppliers\Citilux\Citilux;
@@ -22,8 +18,6 @@ use Supplier_Importer\Suppliers\Lightstar\Lightstar;
 use Supplier_Importer\Suppliers\Supplier_Manager;
 use Supplier_Importer\Suppliers\Supplier_Feed_Scheduler;
 use Supplier_Importer\Suppliers\Feed_Sync;
-use Supplier_Importer\AJAX\Ajax_Yml_Upload;
-
 
 class Plugin
 {
@@ -73,10 +67,6 @@ class Plugin
         self::$supplier_manager = new Supplier_Manager();
 
         self::$supplier_manager->register(
-            new Denkirs()
-        );
-
-        self::$supplier_manager->register(
             new Maytoni()
         );
 
@@ -105,11 +95,7 @@ class Plugin
 
     private static function register_ajax()
     {
-        new Ajax_Import();
-        new Ajax_Process();
         new Ajax_Errors();
         new Ajax_Mapping();
-        new Ajax_Feed_Import();
-        new Ajax_Yml_Upload();
     }
 }

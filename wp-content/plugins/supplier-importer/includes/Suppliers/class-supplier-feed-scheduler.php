@@ -12,7 +12,6 @@ use Supplier_Importer\Import\Staging_Cleaner;
 class Supplier_Feed_Scheduler
 {
     private const CRON_HOOK = 'supplier_importer_run_supplier_feed';
-    private $batch_worker;
     private const LOCK_PREFIX = 'supplier_feed_';
 
     public function __construct()
@@ -33,7 +32,7 @@ class Supplier_Feed_Scheduler
             1
         );
 
-        $this->batch_worker = new Yml_Feed_Cron_Worker();
+        new Yml_Feed_Cron_Worker();
     }
 
     /**
@@ -165,6 +164,10 @@ class Supplier_Feed_Scheduler
     {
         $supplier_id = sanitize_key($supplier_id);
 
+        if ($supplier_id === '') {
+            return;
+        }
+
         $settings = Supplier_Feed_Settings::get($supplier_id);
 
         if (
@@ -187,6 +190,7 @@ class Supplier_Feed_Scheduler
                 ]
             );
 
+            $this->clear_schedule($supplier_id);
             $this->ensure_schedule($supplier_id);
 
             return;

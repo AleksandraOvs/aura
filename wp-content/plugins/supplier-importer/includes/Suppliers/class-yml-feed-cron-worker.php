@@ -15,7 +15,7 @@ class Yml_Feed_Cron_Worker
 {
     private const CRON_HOOK = 'supplier_importer_process_feed_batch';
 
-    private const PRODUCTS_BATCH_SIZE = 50;
+    private const PRODUCTS_BATCH_SIZE = 3;
 
     private const SYNC_BATCH_SIZE = 100;
 

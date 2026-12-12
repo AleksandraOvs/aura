@@ -200,6 +200,7 @@
         });
 
         try {
+
             const response = await fetch(config.ajaxUrl, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -260,9 +261,9 @@
      * Переключение подробностей.
      */
     container.addEventListener('click', (event) => {
-        const toggle = event.target.closest(
-            '.supplier-importer-global-progress__toggle'
-        );
+        const toggle = event.target instanceof Element
+            ? event.target.closest('.supplier-importer-global-progress__toggle')
+            : null;
 
         if (!toggle) {
             return;

@@ -11,7 +11,7 @@ use Supplier_Importer\Product\Product_Data;
 interface Feed_Mapper
 {
     /**
-     * Формат входного фида: csv, yml или xml.
+     * Формат входного фида: yml или xml.
      *
      * @return string
      */

@@ -8,31 +8,16 @@ if (!defined('ABSPATH')) {
 
 use Supplier_Importer\Suppliers\Feed_Mapper;
 use Supplier_Importer\Product\Product_Data;
-use Supplier_Importer\Import\Mapping_Repository;
-use Supplier_Importer\Import\Mapping_Resolver;
-use Supplier_Importer\Import\Feed_Attribute_Mapper;
 
 class Lightstar_Mapper implements Feed_Mapper
 {
     private $categories = [];
-    private $mapping_resolver;
-    private $attribute_mapper;
 
     public function __construct(
         array $categories = [],
         $use_global_mappings = true
     ) {
         $this->categories = $categories;
-
-        $repository = new Mapping_Repository();
-
-        $this->mapping_resolver = new Mapping_Resolver(
-            $repository
-        );
-
-        $this->attribute_mapper = new Feed_Attribute_Mapper(
-            $this->mapping_resolver
-        );
     }
 
     public function get_format()
@@ -67,7 +52,7 @@ class Lightstar_Mapper implements Feed_Mapper
             $brand = 'Lightstar';
         }
 
-        $attributes = $this->extract_params(
+        $source_attributes = $this->extract_params(
             $record['param'] ?? []
         );
 
@@ -75,7 +60,7 @@ class Lightstar_Mapper implements Feed_Mapper
         $weight = $this->scalar($record['weight'] ?? '');
 
         if ($weight !== '') {
-            $attributes[] = [
+            $source_attributes[] = [
                 'name'  => 'Вес, кг',
                 'value' => $weight,
             ];
@@ -87,11 +72,15 @@ class Lightstar_Mapper implements Feed_Mapper
         );
 
         if ($country !== '') {
-            $attributes[] = [
+            $source_attributes[] = [
                 'name'  => 'Страна производства',
                 'value' => $country,
             ];
         }
+
+        $category_id = $this->scalar(
+            $record['categoryId'] ?? ''
+        );
 
         $data = [
             'supplier'    => 'lightstar',
@@ -100,23 +89,24 @@ class Lightstar_Mapper implements Feed_Mapper
             'name'        => $this->scalar($record['name'] ?? ''),
             'brand'       => $brand,
             'barcode'     => $this->scalar($record['barcode'] ?? ''),
-            'category'    => $this->get_category($record['categoryId'] ?? ''),
+            'category'    => $this->resolve_category($category_id),
+            'category_id' => $category_id,
             'url'         => $this->scalar($record['url'] ?? ''),
             'description' => $this->scalar($record['description'] ?? ''),
             'price'       => $this->scalar($record['price'] ?? null),
             'stock'       => $this->get_stock($offer_attributes, $record),
-            'images'      => $this->extract_pictures($record['picture'] ?? []),
-            'attributes'  => $this->attribute_mapper->map(
-                $attributes,
-                'lightstar'
+            'images'      => $this->extract_pictures(
+                $record['picture'] ?? []
             ),
+            'source_attributes' => $source_attributes,
+            'attributes'  => [],
         ];
 
         return Product_Data::from_array($data);
     }
 
     /**
-     * Извлечь характеристики из param.
+     * Извлечь исходные характеристики из param.
      */
     private function extract_params($source)
     {
@@ -208,76 +198,7 @@ class Lightstar_Mapper implements Feed_Mapper
     }
 
     /**
-     * Получить категорию с учётом индивидуальных и глобальных сопоставлений.
-     */
-    private function get_category($category_id)
-    {
-        $category = $this->resolve_category($category_id);
-
-        if ($category === '') {
-            return '';
-        }
-
-        $mapping = $this->mapping_resolver->resolve_category(
-            'lightstar',
-            $category
-        );
-
-        if (
-            is_array($mapping)
-            && !empty($mapping['target_id'])
-        ) {
-            $mapped_category = $this->get_category_path(
-                (int) $mapping['target_id']
-            );
-
-            if ($mapped_category !== '') {
-                return $mapped_category;
-            }
-        }
-
-        return $category;
-    }
-
-    /**
-     * Получить полный путь категории WooCommerce.
-     */
-    private function get_category_path($term_id)
-    {
-        $term = get_term($term_id, 'product_cat');
-
-        if (!$term || is_wp_error($term)) {
-            return '';
-        }
-
-        $parts = [];
-
-        while ($term) {
-            $parts[] = $term->name;
-
-            if ((int) $term->parent === 0) {
-                break;
-            }
-
-            $term = get_term(
-                (int) $term->parent,
-                'product_cat'
-            );
-
-            if (!$term || is_wp_error($term)) {
-                break;
-            }
-        }
-
-        if (empty($parts)) {
-            return '';
-        }
-
-        return implode(' / ', array_reverse($parts));
-    }
-
-    /**
-     * Получить полный путь категории поставщика.
+     * Получить исходный путь категории поставщика.
      */
     private function resolve_category($category_id)
     {

@@ -66,6 +66,139 @@ class Ajax_Mapping
             'wp_ajax_supplier_mapping_get_category_tree',
             [$this, 'get_category_tree']
         );
+
+        add_action(
+            'wp_ajax_supplier_mapping_get_selection',
+            [$this, 'get_selection']
+        );
+
+        add_action(
+            'wp_ajax_supplier_mapping_save_selection',
+            [$this, 'save_selection']
+        );
+    }
+
+    /**
+     * Возвращает включённые для импорта категории и атрибуты поставщика.
+     */
+    public function get_selection()
+    {
+        try {
+            $this->check_permissions();
+            $this->check_nonce();
+
+            $supplier = isset($_POST['supplier'])
+                ? sanitize_key(wp_unslash($_POST['supplier']))
+                : '';
+
+            if ($supplier === '') {
+                throw new RuntimeException('Не указан поставщик.');
+            }
+
+            $repository = new \Supplier_Importer\Import\Mapping_Selection_Repository();
+
+            wp_send_json_success([
+                'selection' => $repository->get($supplier),
+            ]);
+        } catch (\Throwable $e) {
+            wp_send_json_error([
+                'message' => $e->getMessage(),
+            ], 400);
+        }
+    }
+
+    /**
+     * Сохраняет состояние включения одной категории или одного атрибута.
+     */
+    public function save_selection()
+    {
+        try {
+            $this->check_permissions();
+            $this->check_nonce();
+
+            $supplier = isset($_POST['supplier'])
+                ? sanitize_key(wp_unslash($_POST['supplier']))
+                : '';
+            $type = isset($_POST['type'])
+                ? sanitize_key(wp_unslash($_POST['type']))
+                : '';
+            $source_id = isset($_POST['source_id'])
+                ? sanitize_text_field(wp_unslash($_POST['source_id']))
+                : '';
+            $enabled_value = isset($_POST['enabled'])
+                ? sanitize_text_field(wp_unslash($_POST['enabled']))
+                : '';
+
+            if ($supplier === '') {
+                throw new RuntimeException('Не указан поставщик.');
+            }
+
+            if (!in_array($type, ['categories', 'attributes'], true)) {
+                throw new RuntimeException('Некорректный тип элемента.');
+            }
+
+            if ($source_id === '') {
+                throw new RuntimeException('Не указан исходный элемент.');
+            }
+
+            if (!in_array($enabled_value, ['0', '1'], true)) {
+                throw new RuntimeException('Некорректное состояние переключателя.');
+            }
+
+            // Разрешаем менять состояние только для элементов,
+            // обнаруженных при последнем анализе фида этого поставщика.
+            $discovery = new \Supplier_Importer\Import\Mapping_Discovery_Repository();
+            $data = $discovery->get($supplier);
+            $items = $data[$type] ?? [];
+            $found = false;
+
+            foreach ($items as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+
+                $discovered_id = $type === 'categories'
+                    ? (string) ($item['category_id'] ?? '')
+                    : (string) ($item['source'] ?? '');
+
+                if ($discovered_id === $source_id) {
+                    $found = true;
+                    break;
+                }
+            }
+
+            if (!$found) {
+                throw new RuntimeException(
+                    'Элемент не найден среди обнаруженных данных поставщика.'
+                );
+            }
+
+            $repository = new \Supplier_Importer\Import\Mapping_Selection_Repository();
+            $enabled = $enabled_value === '1';
+            $repository->set_enabled(
+                $supplier,
+                $type,
+                $source_id,
+                $enabled
+            );
+
+            // update_option() возвращает false, если значение уже было таким.
+            // Поэтому проверяем фактическое состояние после сохранения.
+            if ($repository->is_enabled($supplier, $type, $source_id) !== $enabled) {
+                throw new RuntimeException('Не удалось сохранить настройку импорта.');
+            }
+
+            wp_send_json_success([
+                'supplier'  => $supplier,
+                'type'      => $type,
+                'source_id' => $source_id,
+                'enabled'   => $enabled,
+            ]);
+        } catch (\Throwable $e) {
+            wp_send_json_error([
+                'message' => $e->getMessage(),
+            ], 400);
+        }
     }
 
     public function search_categories()
@@ -146,6 +279,8 @@ class Ajax_Mapping
         }
     }
 
+
+
     public function save_mappings()
     {
         try {
@@ -153,9 +288,7 @@ class Ajax_Mapping
             $this->check_nonce();
 
             $supplier = isset($_POST['supplier'])
-                ? sanitize_key(
-                    wp_unslash($_POST['supplier'])
-                )
+                ? sanitize_key(wp_unslash($_POST['supplier']))
                 : '';
 
             if ($supplier === '') {
@@ -164,10 +297,6 @@ class Ajax_Mapping
                 );
             }
 
-            /*
-         * Получаем полный список исходных категорий
-         * из текущего анализа фида.
-         */
             if (!isset($_POST['sources'])) {
                 throw new \RuntimeException(
                     'Не передан список исходных категорий.'
@@ -185,31 +314,52 @@ class Ajax_Mapping
                 );
             }
 
-            /*
-         * Проверяем и нормализуем список источников.
-         */
             $normalized_sources = [];
 
             foreach ($sources as $source) {
+                // Поддержка старого формата: полный путь одной строкой.
+                if (is_string($source)) {
+                    $source_value = sanitize_text_field($source);
+                    $source_parent = '';
+                } elseif (
+                    is_array($source)
+                    && isset($source['source_value'])
+                ) {
+                    $source_value = sanitize_text_field(
+                        $source['source_value']
+                    );
 
-                if (!is_string($source)) {
+                    $source_parent = isset($source['source_parent'])
+                        ? sanitize_text_field($source['source_parent'])
+                        : '';
+                } else {
                     throw new \RuntimeException(
                         'Некорректное название исходной категории.'
                     );
                 }
 
-                $source = sanitize_text_field($source);
-
-                if ($source === '') {
+                if ($source_value === '') {
                     continue;
                 }
 
-                $normalized_sources[$source] = true;
+                $key = serialize([
+                    $source_parent,
+                    $source_value,
+                ]);
+
+                if (isset($normalized_sources[$key])) {
+                    throw new \RuntimeException(
+                        'В списке повторяется исходная категория: '
+                            . $source_value
+                    );
+                }
+
+                $normalized_sources[$key] = [
+                    'source_value'  => $source_value,
+                    'source_parent' => $source_parent,
+                ];
             }
 
-            /*
-         * Получаем выбранные сопоставления.
-         */
             $mappings = isset($_POST['mappings'])
                 ? json_decode(
                     wp_unslash($_POST['mappings']),
@@ -227,18 +377,16 @@ class Ajax_Mapping
                 new \Supplier_Importer\Import\Mapping_Repository();
 
             $valid_mappings = [];
-            $selected_sources = [];
+            $processed_sources = [];
 
-            /*
-         * Сначала проверяем все сопоставления.
-         * До завершения проверки база не изменяется.
-         */
+            // Проверяем все состояния до начала сохранения.
             foreach ($mappings as $mapping) {
-
                 if (
                     !is_array($mapping)
-                    || !isset($mapping['source_value'])
-                    || !isset($mapping['target_id'])
+                    || !isset(
+                        $mapping['source_value'],
+                        $mapping['state']
+                    )
                 ) {
                     throw new \RuntimeException(
                         'Некорректная запись сопоставления.'
@@ -249,129 +397,179 @@ class Ajax_Mapping
                     $mapping['source_value']
                 );
 
-                $target_id = absint(
-                    $mapping['target_id']
-                );
+                $source_parent = isset($mapping['source_parent'])
+                    ? sanitize_text_field($mapping['source_parent'])
+                    : '';
 
-                if (
-                    $source_value === ''
-                    || !$target_id
-                ) {
+                $state = sanitize_key($mapping['state']);
+
+                if ($source_value === '') {
                     throw new \RuntimeException(
-                        'Не указана исходная или целевая категория.'
+                        'Не указана исходная категория.'
                     );
                 }
 
-                /*
-             * Разрешаем сопоставлять только категории,
-             * присутствующие в текущем анализе фида.
-             */
-                if (!isset($normalized_sources[$source_value])) {
+                $key = serialize([
+                    $source_parent,
+                    $source_value,
+                ]);
+
+                if (!isset($normalized_sources[$key])) {
                     throw new \RuntimeException(
-                        'Сопоставление содержит неизвестную категорию: '
+                        'Неизвестная исходная категория: '
                             . $source_value
                     );
                 }
 
-                /*
-             * Один источник — одно сопоставление.
-             */
-                if (isset($selected_sources[$source_value])) {
+                if (isset($processed_sources[$key])) {
                     throw new \RuntimeException(
                         'Повторяется исходная категория: '
                             . $source_value
                     );
                 }
 
-                $term = get_term(
-                    $target_id,
-                    'product_cat'
-                );
-
-                if (
-                    !$term
-                    || is_wp_error($term)
-                    || $term->taxonomy !== 'product_cat'
-                ) {
+                if (!in_array(
+                    $state,
+                    ['mapped', 'cleared', 'excluded', 'inherit'],
+                    true
+                )) {
                     throw new \RuntimeException(
-                        'Выбрана несуществующая категория сайта.'
+                        'Неизвестное состояние сопоставления: '
+                            . $state
                     );
+                }
+
+                $target_id = 0;
+
+                if ($state === 'mapped') {
+                    $target_id = isset($mapping['target_id'])
+                        ? absint($mapping['target_id'])
+                        : 0;
+
+                    if (!$target_id) {
+                        throw new \RuntimeException(
+                            'Не выбрана целевая категория для: '
+                                . $source_value
+                        );
+                    }
+
+                    $term = get_term(
+                        $target_id,
+                        'product_cat'
+                    );
+
+                    if (
+                        !$term
+                        || is_wp_error($term)
+                        || $term->taxonomy !== 'product_cat'
+                    ) {
+                        throw new \RuntimeException(
+                            'Выбрана несуществующая категория сайта.'
+                        );
+                    }
                 }
 
                 $valid_mappings[] = [
-                    'source_value' => $source_value,
-                    'target_id' => $target_id,
+                    'source_value'  => $source_value,
+                    'source_parent' => $source_parent,
+                    'state'         => $state,
+                    'target_id'     => $target_id,
                 ];
 
-                $selected_sources[$source_value] = true;
+                $processed_sources[$key] = true;
             }
 
-            /*
-         * Сохраняем выбранные сопоставления.
-         */
+            // Не допускаем частичного пакета состояний.
+            if (count($processed_sources) !== count($normalized_sources)) {
+                throw new \RuntimeException(
+                    'Переданы не все исходные категории. '
+                        . 'Изменения не сохранены.'
+                );
+            }
+
             $saved = 0;
+            $cleared = 0;
+            $excluded = 0;
+            $inherited = 0;
 
             foreach ($valid_mappings as $mapping) {
+                $source_value = $mapping['source_value'];
+                $source_parent = $mapping['source_parent'];
 
-                $result = $repository->save(
-                    $supplier,
-                    'category',
-                    $mapping['source_value'],
-                    $mapping['target_id'],
-                    ''
-                );
+                switch ($mapping['state']) {
+                    case 'mapped':
+                        $result = $repository->save(
+                            $supplier,
+                            'category',
+                            $source_value,
+                            $mapping['target_id'],
+                            $source_parent
+                        );
+
+                        $saved++;
+                        break;
+
+                    case 'cleared':
+                        $result = $repository->save(
+                            $supplier,
+                            'category',
+                            $source_value,
+                            null,
+                            $source_parent
+                        );
+
+                        $cleared++;
+                        break;
+
+                    case 'excluded':
+                        $result = $repository->save_excluded(
+                            $supplier,
+                            'category',
+                            $source_value,
+                            $source_parent
+                        );
+
+                        $excluded++;
+                        break;
+
+                    case 'inherit':
+                        $result = $repository->delete(
+                            $supplier,
+                            'category',
+                            $source_value,
+                            $source_parent
+                        );
+
+                        $inherited++;
+                        break;
+
+                    default:
+                        throw new \RuntimeException(
+                            'Неизвестное состояние сопоставления.'
+                        );
+                }
 
                 if ($result === false) {
                     throw new \RuntimeException(
-                        'Не удалось сохранить сопоставление категории: '
-                            . $mapping['source_value']
+                        'Не удалось сохранить состояние категории: '
+                            . $source_value
                     );
-                }
-
-                $saved++;
-            }
-
-            /*
-         * Удаляем только очищенные сопоставления
-         * категорий из текущего анализа.
-         *
-         * Категории, отсутствующие в текущем фиде,
-         * не затрагиваем.
-         */
-            $deleted = 0;
-
-            foreach ($normalized_sources as $source_value => $unused) {
-
-                if (isset($selected_sources[$source_value])) {
-                    continue;
-                }
-
-                $result = $repository->delete(
-                    $supplier,
-                    'category',
-                    $source_value,
-                    ''
-                );
-
-                if ($result) {
-                    $deleted++;
                 }
             }
 
             wp_send_json_success([
-                'saved' => $saved,
-                'deleted' => $deleted,
+                'saved'     => $saved,
+                'cleared'   => $cleared,
+                'excluded'  => $excluded,
+                'inherited' => $inherited,
             ]);
         } catch (\Throwable $e) {
-
-            wp_send_json_error(
-                [
-                    'message' => $e->getMessage(),
-                ],
-                400
-            );
+            wp_send_json_error([
+                'message' => $e->getMessage(),
+            ], 400);
         }
     }
+
 
     public function search_attribute_terms()
     {
@@ -704,9 +902,7 @@ class Ajax_Mapping
             $this->check_nonce();
 
             $supplier = isset($_POST['supplier'])
-                ? sanitize_key(
-                    wp_unslash($_POST['supplier'])
-                )
+                ? sanitize_key(wp_unslash($_POST['supplier']))
                 : '';
 
             if ($supplier === '') {
@@ -723,47 +919,70 @@ class Ajax_Mapping
                 'category'
             );
 
-            $mappings = [];
+            $mappings = [
+                'segments' => [],
+                'legacy'   => [],
+            ];
 
             foreach ($rows as $row) {
+                $source_value = (string) $row['source_value'];
+                $source_parent = (string) $row['source_parent'];
+                $target_id = absint($row['target_id']);
 
-                $target_id = absint(
-                    $row['target_id']
-                );
+                $target_name = '';
 
-                if (!$target_id) {
-                    continue;
+                if ($target_id) {
+                    $term = get_term(
+                        $target_id,
+                        'product_cat'
+                    );
+
+                    if (
+                        $term
+                        && !is_wp_error($term)
+                        && $term->taxonomy === 'product_cat'
+                    ) {
+                        $target_name = $term->name;
+                    } else {
+                        // Не возвращаем недействительную цель.
+                        $target_id = 0;
+                    }
                 }
 
-                $term = get_term(
-                    $target_id,
-                    'product_cat'
-                );
-
-                if (
-                    !$term
-                    || is_wp_error($term)
-                ) {
-                    continue;
-                }
-
-                $mappings[$row['source_value']] = [
-                    'target_id' => $target_id,
-                    'target_name' => $term->name,
+                $item = [
+                    'target_id'       => $target_id,
+                    'target_name'     => $target_name,
+                    'needs_review'    => !empty($row['needs_review']),
+                    'is_excluded'     => !empty($row['is_excluded']),
+                    'source_supplier' => (string) ($row['supplier'] ?? ''),
+                    'is_inherited'    => (string) ($row['supplier'] ?? '') === '*',
                 ];
+
+                // Старое сопоставление полного пути содержит разделитель.
+                $is_legacy = (
+                    $source_parent === ''
+                    && strpos($source_value, '/') !== false
+                );
+
+                if ($is_legacy) {
+                    $mappings['legacy'][$source_value] = $item;
+                } else {
+                    // Включая корневые сегменты с пустым source_parent.
+                    if (!isset($mappings['segments'][$source_parent])) {
+                        $mappings['segments'][$source_parent] = [];
+                    }
+
+                    $mappings['segments'][$source_parent][$source_value] = $item;
+                }
             }
 
             wp_send_json_success([
                 'mappings' => $mappings,
             ]);
         } catch (\Throwable $e) {
-
-            wp_send_json_error(
-                [
-                    'message' => $e->getMessage(),
-                ],
-                400
-            );
+            wp_send_json_error([
+                'message' => $e->getMessage(),
+            ], 400);
         }
     }
 
@@ -825,7 +1044,10 @@ class Ajax_Mapping
 
                 // NULL индивидуального правила сохраняем как 0:
                 // оно перекрывает глобальное правило.
-                $saved_mappings[$source_parent][$source_value] = $target_id;
+                $saved_mappings[$source_parent][$source_value] = [
+                    'target_id' => $target_id,
+                    'is_excluded' => !empty($row['is_excluded']),
+                ];
             }
 
             $mappings = [];
@@ -852,9 +1074,20 @@ class Ajax_Mapping
                     continue;
                 }
 
-                foreach ($values as $source_value => $target_id) {
+                foreach ($values as $source_value => $mapping) {
+                    $target_id = absint($mapping['target_id']);
+                    $is_excluded = !empty($mapping['is_excluded']);
 
-                    $target_id = absint($target_id);
+                    // Исключение возвращаем независимо от target_id.
+                    if ($is_excluded) {
+                        $mappings[$source_parent][$source_value] = [
+                            'target_id'   => 0,
+                            'target_name' => '',
+                            'is_excluded' => true,
+                        ];
+
+                        continue;
+                    }
 
                     if (!$target_id) {
                         continue;
@@ -870,8 +1103,9 @@ class Ajax_Mapping
                     }
 
                     $mappings[$source_parent][$source_value] = [
-                        'target_id'   => $target_id,
-                        'target_name' => $term->name,
+                        'target_id'    => $target_id,
+                        'target_name'  => $term->name,
+                        'is_excluded'  => false,
                     ];
                 }
             }
@@ -922,10 +1156,21 @@ class Ajax_Mapping
             $mappings = [];
 
             foreach ($rows as $row) {
+                $target_id = absint($row['target_id']);
+                $source_value = (string) $row['source_value'];
+                $is_excluded = !empty($row['is_excluded']);
 
-                $target_id = absint(
-                    $row['target_id']
-                );
+                // Исключённый атрибут не имеет целевой таксономии.
+                if ($is_excluded) {
+                    $mappings[$source_value] = [
+                        'target_id'    => 0,
+                        'target_name'  => '',
+                        'target_slug'  => '',
+                        'is_excluded'  => true,
+                    ];
+
+                    continue;
+                }
 
                 if (!$target_id) {
                     continue;
@@ -937,10 +1182,11 @@ class Ajax_Mapping
                     continue;
                 }
 
-                $mappings[$row['source_value']] = [
-                    'target_id'   => $target_id,
-                    'target_name' => $attribute->name,
-                    'target_slug' => $attribute->slug,
+                $mappings[$source_value] = [
+                    'target_id'    => $target_id,
+                    'target_name'  => $attribute->name,
+                    'target_slug'  => $attribute->slug,
+                    'is_excluded'  => false,
                 ];
             }
 
@@ -1095,6 +1341,18 @@ class Ajax_Mapping
 
                     $saved++;
                 } else {
+                    $existing = $repository->find(
+                        $supplier,
+                        'attribute',
+                        $source,
+                        ''
+                    );
+
+                    // Не удаляем ранее сохранённое исключение.
+                    if ($existing && !empty($existing['is_excluded'])) {
+                        continue;
+                    }
+
                     $result = $repository->delete(
                         $supplier,
                         'attribute',
