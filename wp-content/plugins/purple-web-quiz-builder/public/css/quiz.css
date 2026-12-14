@@ -346,6 +346,10 @@ section.pwqb-quiz__question--intro-step .pwqb-quiz__question-inner {
     align-items: flex-start;
 }
 
+.pwqb-quiz__answer-content__inner {
+    align-self: center;
+}
+
 .pwqb-quiz__answer-content>input[type="checkbox"] {
     transform: translatey(-5px);
 }
