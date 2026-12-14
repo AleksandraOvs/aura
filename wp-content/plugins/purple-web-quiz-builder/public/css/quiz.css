@@ -350,9 +350,9 @@ section.pwqb-quiz__question--intro-step .pwqb-quiz__question-inner {
     align-self: center;
 }
 
-.pwqb-quiz__answer-content>input[type="checkbox"] {
+/* .pwqb-quiz__answer-content>input[type="checkbox"] {
     transform: translatey(-5px);
-}
+} */
 
 .pwqb-quiz__answer-description {
     font-size: clamp(14px, 1vw, 18px);
