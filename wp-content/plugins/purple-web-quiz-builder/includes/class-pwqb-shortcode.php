@@ -287,6 +287,14 @@ class PWQB_Shortcode
             </div>
 
             <div class="pwqb-quiz__questions" data-pwqb-frontend-questions hidden>
+                <div class="pwqb-quiz__loading" data-pwqb-loading hidden>
+                    <span>Подбираем варианты</span>
+                    <span class="loading-dots" aria-label="Загрузка">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </span>
+                </div>
 
                 <?php foreach ($questions as $question_index => $question) : ?>
 
@@ -743,6 +751,15 @@ class PWQB_Shortcode
                             data-pwqb-products-result>
 
                             <div class="products-loader" hidden>
+                                <span class="loading-dots" aria-label="Загрузка">
+                                    <span></span>
+                                    <span></span>
+                                    <span></span>
+                                </span>
+                            </div>
+
+                            <div class="pwqb-quiz__products-loader" hidden>
+                                <span>Подбираем варианты</span>
                                 <span class="loading-dots" aria-label="Загрузка">
                                     <span></span>
                                     <span></span>

@@ -13,6 +13,7 @@ window.PWQBInitQuiz = (quiz) => {
         ...quiz.querySelectorAll('[data-pwqb-frontend-question]')
     ];
     const questionsContainer = quiz.querySelector('[data-pwqb-frontend-questions]');
+    const loadingIndicator = quiz.querySelector('[data-pwqb-loading]');
 
     const getQuestionControls = (question) => ({
         navigation: question.querySelector('[data-pwqb-navigation]'),
@@ -116,6 +117,7 @@ window.PWQBInitQuiz = (quiz) => {
     const restart = () => {
         // Отменяем результаты незавершённых запросов фильтрации.
         filterRequestId++;
+        loadingIndicator.hidden = true;
 
         Object.keys(answers).forEach((key) => {
             delete answers[key];
@@ -197,6 +199,7 @@ window.PWQBInitQuiz = (quiz) => {
         filterPromise = (async () => {
             try {
                 if (categories.length) {
+                    loadingIndicator.hidden = false;
                     const availableAttributes =
                         await PWQB.filter.getAvailableAttributes(categories);
 
@@ -225,11 +228,13 @@ window.PWQBInitQuiz = (quiz) => {
                 }
 
                 console.error('PWQB: Ошибка фильтрации ответов.', error);
-            } finally {
+            }
+            finally {
                 if (
                     requestId === filterRequestId &&
                     navigation.getCurrentQuestion() === question
                 ) {
+                    loadingIndicator.hidden = true;
                     navigation.updateNextButton();
                 }
             }
