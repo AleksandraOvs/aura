@@ -386,7 +386,7 @@ section.pwqb-quiz__question--intro-step .pwqb-quiz__question-inner {
     inset: 0;
     border-radius: 3px;
 
-    background-color: #614881;
+    background-color: #fff;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Cpath d='M4 10l4 4 8-8' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: center;
