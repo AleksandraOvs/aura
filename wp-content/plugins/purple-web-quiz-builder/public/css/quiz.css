@@ -149,8 +149,8 @@ section.pwqb-quiz__question--intro-step .pwqb-quiz__question-inner {
 .pwqb-quiz__questions .pwqb-quiz__loading {
     height: 100%;
     width: 100%;
-    position: relative;
-    background: rgba(255, 255, 255, .4);
+    position: absolute;
+    background: transparent;
     backdrop-filter: blur(10px);
     -moz-backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
