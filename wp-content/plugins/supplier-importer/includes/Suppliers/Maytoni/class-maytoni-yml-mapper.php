@@ -42,6 +42,14 @@ class Maytoni_Yml_Mapper implements Feed_Mapper
             $record['param'] ?? []
         );
 
+        \Supplier_Importer\Core\Logger::info(
+            'MAYTONI PARAMS DEBUG',
+            [
+                'sku' => $this->scalar($record['vendorCode'] ?? ''),
+                'params' => $params,
+            ]
+        );
+
         $source_attributes = [];
 
         foreach ($params as $name => $value) {
@@ -134,6 +142,12 @@ class Maytoni_Yml_Mapper implements Feed_Mapper
             'meta' => [
                 'full_name' => $params['Полное наименование'] ?? '',
 
+                'certificate_number' => $params['Сертификат'] ?? '',
+                'declaration_number' => $params['Декларация'] ?? '',
+                'certificate_url' => $params['Сертификат соответствия'] ?? '',
+
+                'declaration_url' => $params['Декларация о соответствии'] ?? '',
+
                 'instruction' => $this->scalar(
                     $record['instruction'] ?? ''
                 ),
@@ -153,6 +167,8 @@ class Maytoni_Yml_Mapper implements Feed_Mapper
                 'price' => $product_data->get_price(),
                 'category' => $product_data->get('category'),
                 'category_id' => $product_data->get_category_id(),
+                'certificate_url' => $product_data->get_meta()['certificate_url'] ?? '',
+                'declaration_url' => $product_data->get_meta()['declaration_url'] ?? '',
             ]
         );
 
