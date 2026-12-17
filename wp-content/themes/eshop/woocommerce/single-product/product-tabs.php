@@ -30,7 +30,7 @@ $guarantee_content = get_field('guarantee_text', 'option');
         <div class="product-tabs__nav">
             <button class="product-tabs__btn active" data-tab="chars">Описание</button>
             <button class="product-tabs__btn" data-tab="reviews">Отзывы</button>
-            <button class="product-tabs__btn" data-tab="instructions">Инструкция</button>
+            <button class="product-tabs__btn" data-tab="instructions">Документы и&nbsp;сертификаты</button>
             <button class="product-tabs__btn" data-tab="delivery">Доставка</button>
             <button class="product-tabs__btn" data-tab="product-faq">Частые вопросы</button>
             <button class="product-tabs__btn" data-tab="guarantee">Гарантия и ремонт</button>
@@ -171,126 +171,17 @@ $guarantee_content = get_field('guarantee_text', 'option');
 
             </div>
 
-            <!-- Инструкция (файлы/текст для отдельного товара) -->
-            <div class="product-tabs__pane " data-tab="instructions">
+            <!-- Документы и сертификаты -->
+            <div class="product-tabs__pane" data-tab="instructions">
                 <?php
-                $instructions = get_field('instruction');
+                $short_description = $product->get_short_description();
+
+                if ($short_description):
                 ?>
-
-                <?php if ($instructions): ?>
-
                     <div class="product-instructions">
-
-                        <?php foreach ($instructions as $instruction): ?>
-
-                            <?php
-                            $icon = $instruction['instruction_icon'] ?? '';
-                            $file = $instruction['instruction_file'] ?? '';
-                            $text = $instruction['instruction_text'] ?? '';
-                            ?>
-
-                            <div class="product-instructions__item">
-
-                                <?php if ($text): ?>
-
-                                    <div class="product-instructions__text">
-                                        <?= wp_kses_post($text); ?>
-                                    </div>
-
-                                <?php endif; ?>
-
-                                <?php if ($file): ?>
-
-                                    <?php
-                                    /*
-                     * Получаем URL и название файла.
-                     */
-                                    if (is_array($file)) {
-
-                                        $file_url = $file['url'] ?? '';
-                                        $file_name = $file['title']
-                                            ?? $file['filename']
-                                            ?? 'Скачать файл';
-                                    } elseif (is_numeric($file)) {
-
-                                        $file_url = wp_get_attachment_url($file);
-                                        $file_name = get_the_title($file);
-                                    } else {
-
-                                        $file_url = $file;
-                                        $file_name = 'Скачать файл';
-                                    }
-                                    ?>
-
-
-                                    <?php if ($file_url): ?>
-
-                                        <a
-                                            href="<?= esc_url($file_url); ?>"
-                                            class="product-instructions__file"
-                                            target="_blank"
-                                            rel="noopener">
-
-                                            <?php if ($icon) { ?>
-
-                                                <?php
-                                                if (is_array($icon)) {
-                                                    $icon_url = $icon['url'] ?? '';
-                                                    $icon_alt = $icon['alt'] ?? '';
-                                                } elseif (is_numeric($icon)) {
-                                                    $icon_url = wp_get_attachment_image_url(
-                                                        $icon,
-                                                        'full'
-                                                    );
-                                                    $icon_alt = get_post_meta(
-                                                        $icon,
-                                                        '_wp_attachment_image_alt',
-                                                        true
-                                                    );
-                                                } else {
-                                                    $icon_url = $icon;
-                                                    $icon_alt = '';
-                                                }
-                                                ?>
-
-                                                <?php if ($icon_url): ?>
-
-                                                    <img
-                                                        src="<?= esc_url($icon_url); ?>"
-                                                        alt="<?= esc_attr($icon_alt); ?>"
-                                                        class="product-instructions__icon">
-
-                                                <?php endif; ?>
-
-                                            <?php } else {
-                                            ?>
-                                                <img
-                                                    src="<?php echo get_stylesheet_directory_uri() ?>/imgs/svg/download.svg"
-                                                    alt="<?= esc_attr($icon_alt); ?>"
-                                                    class="product-instructions__icon">
-                                            <?php
-                                            } ?>
-
-
-                                            <span class="product-instructions__file-name">
-                                                <?= esc_html($file_name); ?>
-                                            </span>
-
-                                        </a>
-
-                                    <?php endif; ?>
-
-                                <?php endif; ?>
-
-                            </div>
-
-                        <?php endforeach; ?>
-
+                        <?= apply_filters('woocommerce_short_description', $short_description); ?>
                     </div>
-
                 <?php endif; ?>
-
-
             </div>
             <!-- Доставка (общая информация) -->
             <div class="product-tabs__pane " data-tab="delivery">
