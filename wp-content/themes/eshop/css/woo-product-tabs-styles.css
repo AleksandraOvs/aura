@@ -228,6 +228,10 @@
     flex-grow: 1;
 }
 
+.product-instructions__documents li a {
+    text-decoration: underline;
+}
+
 .product-instructions__documents li strong {
     display: block;
     margin-bottom: 1em;
