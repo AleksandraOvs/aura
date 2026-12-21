@@ -9,6 +9,7 @@ if (!defined('ABSPATH')) {
 use Donel_API\API\Api_Client;
 use Donel_API\Product\Product_Sync;
 use Donel_API\Product\Product_Importer;
+use Donel_API\Product\Import_Log;
 
 class Admin
 {
@@ -79,6 +80,14 @@ class Admin
         add_action(
             'wp_ajax_donel_api_unschedule_import',
             [$this, 'ajax_unschedule_import']
+        );
+        add_action(
+            'wp_ajax_donel_api_log_clear',
+            [$this, 'ajax_log_clear']
+        );
+        add_action(
+            'wp_ajax_donel_api_log_get',
+            [$this, 'ajax_log_get']
         );
     }
 
@@ -441,6 +450,61 @@ class Admin
                 <div id="donel-api-import-status" aria-live="polite">
                     <p>Импорт не запущен.</p>
                 </div>
+
+                <div class="donel-api-log">
+                    <h2>Статистика и журнал импорта</h2>
+
+                    <div class="donel-api-log__tabs">
+                        <button
+                            type="button"
+                            class="button button-primary"
+                            data-log-tab="overview">
+                            Обзор
+                        </button>
+
+                        <button
+                            type="button"
+                            class="button"
+                            data-log-tab="created">
+                            Создано
+                        </button>
+
+                        <button
+                            type="button"
+                            class="button"
+                            data-log-tab="updated">
+                            Обновлено
+                        </button>
+
+                        <button
+                            type="button"
+                            class="button"
+                            data-log-tab="errors">
+                            Ошибки
+                        </button>
+                    </div>
+
+                    <div
+                        id="donel-api-log-content"
+                        aria-live="polite">
+                        <p>Загрузка журнала...</p>
+                    </div>
+
+                    <div class="donel-api-log__actions">
+                        <button
+                            type="button"
+                            class="button button-secondary"
+                            id="donel-api-log-clear">
+                            Удалить журнал
+                        </button>
+
+                        <p
+                            id="donel-api-log-result"
+                            aria-live="polite">
+                        </p>
+                    </div>
+                </div>
+
             </div>
 
 
@@ -681,6 +745,106 @@ class Admin
 
         wp_send_json_success([
             'message' => 'Автоматический импорт отключён.',
+        ]);
+    }
+
+    /**
+     * AJAX: получить данные журнала импорта.
+     */
+    public function ajax_log_get(): void
+    {
+        $this->check_import_ajax();
+
+        $tab = isset($_POST['tab'])
+            ? sanitize_key(wp_unslash($_POST['tab']))
+            : 'overview';
+
+        $page = isset($_POST['page'])
+            ? max(1, absint($_POST['page']))
+            : 1;
+
+        $per_page = 30;
+
+        if ($tab === 'overview') {
+            $items = Import_Log::get_runs(20);
+
+            wp_send_json_success([
+                'tab'       => $tab,
+                'items'     => $items,
+                'total'     => count($items),
+                'page'      => 1,
+                'perPage'   => 20,
+                'totalPages' => 1,
+            ]);
+        }
+
+        $event_types = [];
+
+        switch ($tab) {
+            case 'created':
+                $event_types = ['created'];
+                break;
+
+            case 'updated':
+                $event_types = ['updated'];
+                break;
+
+            case 'errors':
+                $event_types = ['error', 'partial_error'];
+                break;
+
+            default:
+                wp_send_json_error([
+                    'message' => 'Неизвестная вкладка журнала.',
+                ]);
+        }
+
+        $total = Import_Log::count_events_by_types($event_types);
+
+        $items = Import_Log::get_events_by_types(
+            $event_types,
+            $page,
+            $per_page
+        );
+
+        wp_send_json_success([
+            'tab'        => $tab,
+            'items'      => $items,
+            'total'      => $total,
+            'page'       => $page,
+            'perPage'    => $per_page,
+            'totalPages' => (int) ceil($total / $per_page),
+        ]);
+    }
+
+    /**
+     * Очистить журнал импорта.
+     */
+    public function ajax_log_clear(): void
+    {
+        $this->check_import_ajax();
+
+        // Не очищаем журнал во время активного импорта.
+        $state = $this->product_importer->get_status();
+
+        if (in_array(
+            $state['status'] ?? '',
+            ['collecting', 'importing', 'paused'],
+            true
+        )) {
+            wp_send_json_error([
+                'message' => 'Нельзя очистить журнал во время активного импорта.'
+            ]);
+        }
+
+        if (Import_Log::clear()) {
+            wp_send_json_success([
+                'message' => 'Журнал импорта успешно очищен.'
+            ]);
+        }
+
+        wp_send_json_error([
+            'message' => 'Не удалось очистить журнал импорта.'
         ]);
     }
 }

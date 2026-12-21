@@ -30,6 +30,11 @@ require_once DONEL_API_PATH . 'includes/Product/class-product-sync.php';
 require_once DONEL_API_PATH . 'includes/Product/class-product-taxonomies.php';
 require_once DONEL_API_PATH . 'includes/Product/class-product-importer.php';
 require_once __DIR__ . '/includes/Product/class-product-categories.php';
+require_once DONEL_API_PATH . 'includes/Product/class-import-log.php';
+
+register_activation_hook(DONEL_API_FILE, static function () {
+    \Donel_API\Product\Import_Log::install();
+});
 
 add_action('plugins_loaded', static function () {
     \Donel_API\Core\Plugin::instance()->init();

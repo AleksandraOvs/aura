@@ -130,6 +130,372 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+
+    // Статистика и журнал импорта.
+    const logContent = document.querySelector('#donel-api-log-content');
+    const logTabs = document.querySelectorAll('[data-log-tab]');
+    const logClearButton = document.querySelector('#donel-api-log-clear');
+    const logResult = document.querySelector('#donel-api-log-result');
+
+    if (logContent && logTabs.length) {
+        let currentLogTab = 'overview';
+        let currentLogPage = 1;
+
+        const logTabTitles = {
+            overview: 'История запусков',
+            created: 'Созданные товары',
+            updated: 'Обновлённые товары',
+            errors: 'Ошибки импорта',
+        };
+
+        async function logRequest(action, params = {}) {
+            const formData = new FormData();
+
+            formData.append('action', action);
+            formData.append('nonce', DonelApiAdmin.nonce);
+
+            Object.entries(params).forEach(([key, value]) => {
+                formData.append(key, value);
+            });
+
+            const response = await fetch(DonelApiAdmin.ajaxUrl, {
+                method: 'POST',
+                body: formData,
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(
+                    result.data?.message || 'Не удалось загрузить журнал.'
+                );
+            }
+
+            return result.data;
+        }
+
+        function createLogElement(tag, text, className = '') {
+            const element = document.createElement(tag);
+
+            element.textContent = text ?? '';
+
+            if (className) {
+                element.className = className;
+            }
+
+            return element;
+        }
+
+        function formatLogDate(value) {
+            if (!value) {
+                return '—';
+            }
+
+            const date = new Date(String(value).replace(' ', 'T'));
+
+            if (Number.isNaN(date.getTime())) {
+                return value;
+            }
+
+            return date.toLocaleString('ru-RU');
+        }
+
+        function formatDuration(start, finish) {
+            if (!start) {
+                return '—';
+            }
+
+            const startDate = new Date(String(start).replace(' ', 'T'));
+            const endDate = finish
+                ? new Date(String(finish).replace(' ', 'T'))
+                : null;
+
+            if (Number.isNaN(startDate.getTime())) {
+                return '—';
+            }
+
+            const seconds = Math.max(
+                0,
+                Math.floor(
+                    ((endDate && !Number.isNaN(endDate.getTime())
+                        ? endDate.getTime()
+                        : Date.now()) - startDate.getTime()) / 1000
+                )
+            );
+
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const remainingSeconds = seconds % 60;
+
+            if (hours) {
+                return `${hours} ч ${minutes} мин`;
+            }
+
+            if (minutes) {
+                return `${minutes} мин ${remainingSeconds} сек`;
+            }
+
+            return `${remainingSeconds} сек`;
+        }
+
+        function createLogTable(headers, rows) {
+            const table = document.createElement('table');
+            table.className = 'widefat striped';
+
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+
+            headers.forEach(header => {
+                headerRow.appendChild(
+                    createLogElement('th', header)
+                );
+            });
+
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+
+            const tbody = document.createElement('tbody');
+
+            if (!rows.length) {
+                const row = document.createElement('tr');
+                const cell = createLogElement(
+                    'td',
+                    'Записей пока нет.'
+                );
+
+                cell.colSpan = headers.length;
+                row.appendChild(cell);
+                tbody.appendChild(row);
+            } else {
+                rows.forEach(cells => {
+                    const row = document.createElement('tr');
+
+                    cells.forEach(value => {
+                        row.appendChild(
+                            createLogElement('td', value)
+                        );
+                    });
+
+                    tbody.appendChild(row);
+                });
+            }
+
+            table.appendChild(tbody);
+
+            return table;
+        }
+
+        function renderOverview(items) {
+            const headers = [
+                'Дата запуска',
+                'Источник',
+                'Статус',
+                'Длительность',
+                'Всего',
+                'Создано',
+                'Обновлено',
+                'Ошибки',
+                'Частичные ошибки',
+            ];
+
+            const statusLabels = {
+                running: 'Выполняется',
+                collecting: 'Сбор товаров',
+                importing: 'Импорт',
+                completed: 'Завершён',
+                stopped: 'Остановлен',
+                error: 'Ошибка',
+            };
+
+            const sourceLabels = {
+                manual: 'Вручную',
+                cron: 'По расписанию',
+            };
+
+            const rows = items.map(item => [
+                formatLogDate(item.started_at),
+                sourceLabels[item.source] || item.source,
+                statusLabels[item.status] || item.status,
+                formatDuration(item.started_at, item.finished_at),
+                item.total,
+                item.created,
+                item.updated,
+                item.errors,
+                item.partial,
+            ]);
+
+            logContent.appendChild(
+                createLogTable(headers, rows)
+            );
+        }
+
+        function renderEvents(items) {
+            const headers = [
+                'Дата',
+                'Тип',
+                'Артикул',
+                'Название товара',
+                'ID товара',
+                'Сообщение',
+            ];
+
+            const eventLabels = {
+                created: 'Создан',
+                updated: 'Обновлён',
+                error: 'Ошибка',
+                partial_error: 'Частичная ошибка',
+            };
+
+            const rows = items.map(item => [
+                formatLogDate(item.created_at),
+                eventLabels[item.event_type] || item.event_type,
+                item.sku,
+                item.product_name,
+                item.product_id || '—',
+                item.message,
+            ]);
+
+            logContent.appendChild(
+                createLogTable(headers, rows)
+            );
+        }
+
+        function renderPagination(data) {
+            if (data.totalPages <= 1) {
+                return;
+            }
+
+            const pagination = document.createElement('div');
+            pagination.className = 'donel-api-log__pagination';
+
+            const info = createLogElement(
+                'span',
+                `Страница ${data.page} из ${data.totalPages}. Всего записей: ${data.total}`
+            );
+
+            const previousButton = createLogElement(
+                'button',
+                'Назад',
+                'button'
+            );
+
+            previousButton.type = 'button';
+            previousButton.disabled = data.page <= 1;
+
+            previousButton.addEventListener('click', () => {
+                loadLog(currentLogTab, data.page - 1);
+            });
+
+            const nextButton = createLogElement(
+                'button',
+                'Вперёд',
+                'button'
+            );
+
+            nextButton.type = 'button';
+            nextButton.disabled = data.page >= data.totalPages;
+
+            nextButton.addEventListener('click', () => {
+                loadLog(currentLogTab, data.page + 1);
+            });
+
+            pagination.append(
+                previousButton,
+                info,
+                nextButton
+            );
+
+            logContent.appendChild(pagination);
+        }
+
+        function updateLogTabs() {
+            logTabs.forEach(button => {
+                const active = button.dataset.logTab === currentLogTab;
+
+                button.classList.toggle('button-primary', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+        }
+
+        async function loadLog(tab = currentLogTab, page = 1) {
+            currentLogTab = tab;
+            currentLogPage = page;
+
+            updateLogTabs();
+
+            logContent.replaceChildren(
+                createLogElement('p', 'Загрузка журнала...')
+            );
+
+            try {
+                const data = await logRequest(
+                    'donel_api_log_get',
+                    {
+                        tab,
+                        page,
+                    }
+                );
+
+                logContent.replaceChildren();
+
+                logContent.appendChild(
+                    createLogElement('h3', logTabTitles[tab])
+                );
+
+                if (tab === 'overview') {
+                    renderOverview(data.items);
+                } else {
+                    renderEvents(data.items);
+                    renderPagination(data);
+                }
+            } catch (error) {
+                logContent.replaceChildren(
+                    createLogElement(
+                        'p',
+                        error.message,
+                        'notice notice-error'
+                    )
+                );
+            }
+        }
+
+        logTabs.forEach(button => {
+            button.addEventListener('click', () => {
+                loadLog(button.dataset.logTab, 1);
+            });
+        });
+
+        if (logClearButton && logResult) {
+            logClearButton.addEventListener('click', async () => {
+                if (!window.confirm(
+                    'Удалить всю историю запусков и события импорта? Это действие нельзя отменить.'
+                )) {
+                    return;
+                }
+
+                logClearButton.disabled = true;
+                logResult.textContent = 'Очищаем журнал...';
+
+                try {
+                    const data = await logRequest(
+                        'donel_api_log_clear'
+                    );
+
+                    logResult.textContent = data.message;
+
+                    await loadLog(currentLogTab, 1);
+                } catch (error) {
+                    logResult.textContent = error.message;
+                } finally {
+                    logClearButton.disabled = false;
+                }
+            });
+        }
+
+        loadLog();
+    }
+
+
     // Массовый импорт.
     const importStartButton = document.querySelector('#donel-api-import-start');
     const importPauseButton = document.querySelector('#donel-api-import-pause');

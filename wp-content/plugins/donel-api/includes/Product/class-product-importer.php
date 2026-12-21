@@ -141,7 +141,7 @@ class Product_Importer
             return;
         }
 
-        $result = $this->start();
+        $result = $this->start('cron');
 
         if (is_wp_error($result)) {
             return;
@@ -211,7 +211,7 @@ class Product_Importer
     /**
      * Начать новый импорт.
      */
-    public function start()
+    public function start(string $source = 'manual')
     {
         if (!$this->acquire_lock()) {
             return new \WP_Error(
@@ -279,7 +279,16 @@ class Product_Importer
 
             delete_option(self::CONTROL_OPTION);
 
+            $source = in_array($source, ['manual', 'cron'], true)
+                ? $source
+                : 'manual';
+
+            $run_id = Import_Log::start_run($source);
+
             $new_state = [
+                'run_id'          => $run_id,
+                'source'          => $source,
+                'started_at'      => time(),
                 'status'          => 'collecting',
                 'phase'           => 'collecting',
                 'brands'          => $valid_brands,
@@ -581,6 +590,17 @@ class Product_Importer
                 $state['stats']['updated']++;
             }
 
+            Import_Log::add_event(
+                $state['run_id'] ?? '',
+                $created ? 'created' : 'updated',
+                $article,
+                $article,
+                $created
+                    ? 'Товар успешно создан и синхронизирован.'
+                    : 'Товар успешно обновлён.',
+                (int) $product_id
+            );
+
             $sections = [
                 'brand',
                 'attributes',
@@ -878,6 +898,14 @@ class Product_Importer
             'identifier' => $identifier,
             'message'    => $message,
         ];
+
+        Import_Log::add_event(
+            $state['run_id'] ?? '',
+            'error',
+            $identifier,
+            $identifier,
+            '[' . $type . '] ' . $message
+        );
     }
 
     /**
@@ -894,6 +922,14 @@ class Product_Importer
             'identifier' => $identifier,
             'message'    => $message,
         ];
+
+        Import_Log::add_event(
+            $state['run_id'] ?? '',
+            'partial_error',
+            $identifier,
+            $identifier,
+            '[' . $type . '] ' . $message
+        );
     }
 
     /**
@@ -944,6 +980,27 @@ class Product_Importer
             $state,
             false
         );
+
+        $log_data = [
+            'status'  => $state['status'] ?? 'running',
+            'total'   => $state['total'] ?? 0,
+            'created' => $state['stats']['created'] ?? 0,
+            'updated' => $state['stats']['updated'] ?? 0,
+            'errors'  => $state['stats']['errors'] ?? 0,
+            'partial' => $state['stats']['partial'] ?? 0,
+        ];
+
+        $run_id = $state['run_id'] ?? '';
+
+        if (in_array(
+            $state['status'] ?? '',
+            ['completed', 'stopped', 'error'],
+            true
+        )) {
+            Import_Log::finish_run($run_id, $log_data);
+        } else {
+            Import_Log::update_run_progress($run_id, $log_data);
+        }
 
         return $state;
     }

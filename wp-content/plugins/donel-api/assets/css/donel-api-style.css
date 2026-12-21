@@ -26,32 +26,36 @@
 }
 
 #donel-api-import-status {
-    border: #dedede;
+    position: relative;
+    width: 100%;
     display: flex;
-    gap: .5em;
-    color: #fff;
-    align-items: stretch;
-    position: fixed;
-    z-index: 100000;
-    bottom: 0;
-    right: 0;
-    width: 30%;
-    overflow-y: auto;
-    margin: 0;
-    background: rgba(0, 0, 0, .8);
-    box-sizing: border-box;
-    height: max-content;
-    padding: 1em;
     flex-wrap: wrap;
 }
 
-.donel-api-import-status__item {
-    text-align: left;
+#donel-api-import-status div:first-child {
     width: 100%;
+}
+
+#donel-api-import-status>div {
+    width: calc(100% / 3 - .66666em);
+    padding: 1em;
+    border: 1px solid rgba(10, 10, 10, .6);
+    border-radius: 6px;
+    background: #eee;
+    color: #101010;
     box-sizing: border-box;
-    padding-bottom: .5em;
-    border-bottom: 1px dotted rgba(255, 255, 255, .7);
-    color: #fff;
+}
+
+#donel-api-import-status {
+    margin-top: 3em;
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    padding: 0;
+    background: transparent;
+    gap: 1em;
+    border: none;
 }
 
 /* 
@@ -105,4 +109,5 @@
     .form-table label {
         display: inline;
     }
+
 }
