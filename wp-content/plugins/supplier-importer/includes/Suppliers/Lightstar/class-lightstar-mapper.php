@@ -56,6 +56,29 @@ class Lightstar_Mapper implements Feed_Mapper
             $record['param'] ?? []
         );
 
+        $meta = [
+            'certificate_number' => $this->get_param_value(
+                $record['param'] ?? [],
+                'Сертификат соответствия'
+            ),
+            'certificate_url' => $this->get_param_value(
+                $record['param'] ?? [],
+                'Сертификат соответствия (ссылка)'
+            ),
+            'declaration_number' => $this->get_param_value(
+                $record['param'] ?? [],
+                'Декларация соответствия'
+            ),
+            'declaration_url' => $this->get_param_value(
+                $record['param'] ?? [],
+                'Декларация соответствия (ссылка)'
+            ),
+            'instruction' => $this->get_param_value(
+                $record['param'] ?? [],
+                'Инструкция'
+            ),
+        ];
+
         // Вес находится в отдельном XML-элементе.
         $weight = $this->scalar($record['weight'] ?? '');
 
@@ -99,6 +122,7 @@ class Lightstar_Mapper implements Feed_Mapper
                 $record['picture'] ?? []
             ),
             'source_attributes' => $source_attributes,
+            'meta' => $meta,
             'attributes'  => [],
         ];
 
@@ -133,6 +157,17 @@ class Lightstar_Mapper implements Feed_Mapper
 
             // Артикул и штрихкод уже передаются отдельными полями.
             if (in_array($normalized_name, ['артикул', 'штрихкод'], true)) {
+                continue;
+            }
+
+            // Документы обрабатываются отдельно через meta.
+            if (in_array($normalized_name, [
+                'сертификат соответствия',
+                'сертификат соответствия (ссылка)',
+                'декларация соответствия',
+                'декларация соответствия (ссылка)',
+                'инструкция',
+            ], true)) {
                 continue;
             }
 

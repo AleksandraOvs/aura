@@ -158,6 +158,11 @@
             filters.current_cat_id = currentCat;
         }
 
+        let currentBrand = $(wrapper).data('current-brand');
+        if (currentBrand) {
+            filters.current_brand_id = currentBrand;
+        }
+
 
         return filters;
     }

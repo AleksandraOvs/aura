@@ -612,6 +612,7 @@ function cwc_shop_filters_shortcode()
     error_log('CWC DEBUG START');
 
     $current_cat_id = is_product_category() ? get_queried_object_id() : 0;
+    $current_brand_id = is_tax('product_brand') ? get_queried_object_id() : 0;
 
     $cwc_debug_time = microtime(true);
     $brand_filter = cwc_get_brand_filter($current_cat_id);
@@ -738,7 +739,10 @@ function cwc_shop_filters_shortcode()
     </div>
 
 
-    <div class="sidebar-area-wrapper _filters opened" data-current-cat="<?php echo esc_attr($current_cat_id); ?>">
+    <div
+        class="sidebar-area-wrapper _filters opened"
+        data-current-cat="<?php echo esc_attr($current_cat_id); ?>"
+        data-current-brand="<?php echo esc_attr($current_brand_id); ?>">
 
         <div class="filters-wrapper">
 
@@ -758,8 +762,8 @@ function cwc_shop_filters_shortcode()
                 </div>
             </div>
             <?php
-            // 🔥 БРЕНДЫ (сразу после цены)
-            if (!empty($brand_filter)) {
+            // БРЕНДЫ (не выводим на странице конкретного бренда)
+            if (empty($current_brand_id) && !empty($brand_filter)) {
                 echo $brand_filter;
             }
             ?>
@@ -938,6 +942,14 @@ function cwc_filter_products_callback()
             'field'            => 'term_id',
             'terms'            => absint($_POST['current_cat_id']),
             'include_children' => true,
+        ];
+    }
+
+    if (!empty($_POST['current_brand_id'])) {
+        $tax_query[] = [
+            'taxonomy' => 'product_brand',
+            'field'    => 'term_id',
+            'terms'    => absint($_POST['current_brand_id']),
         ];
     }
 

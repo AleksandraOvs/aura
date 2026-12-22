@@ -176,6 +176,88 @@ if (is_shop()) {
 
     echo '</div>';
     get_template_part('sections/offer');
+} elseif (is_tax('product_brand')) {
+    ?>
+    <section class="page-title-block">
+        <div class="fixed-container">
+            <?php site_breadcrumbs(); ?>
+
+            <h1 class="page-title" data-scroll-animation="fade-down">
+                <?php echo esc_html(woocommerce_page_title('', false)); ?>
+            </h1>
+        </div>
+    </section>
+    <?php
+
+    $current_brand = get_queried_object();
+
+    echo '<div class="container">';
+
+    $args = [
+        'post_type'      => 'product',
+        'post_status'    => 'publish',
+        'posts_per_page' => 18,
+        'paged'          => 1,
+        'orderby'        => 'menu_order',
+        'order'          => 'ASC',
+        'tax_query'      => [
+            [
+                'taxonomy' => 'product_brand',
+                'field'    => 'term_id',
+                'terms'    => $current_brand->term_id,
+            ],
+        ],
+    ];
+
+    $products = new WP_Query($args);
+
+    if ($products->have_posts()) {
+        $columns = wc_get_loop_prop('columns');
+
+        if (!$columns) {
+            $columns = 4;
+        }
+
+        echo '<div class="shop-inner">';
+        echo '<div class="shop-inner__left">';
+        echo do_shortcode('[shop_filters]');
+        echo '</div>';
+
+        echo '<div class="shop-inner__products">';
+    ?>
+        <ul
+            class="products products-<?php echo esc_attr($columns); ?> js-products-list"
+            data-page-type="brand"
+            data-brand-id="<?php echo esc_attr($current_brand->term_id); ?>"
+            data-page="1"
+            data-has-more="<?php echo $products->found_posts > 18 ? '1' : '0'; ?>">
+
+            <?php while ($products->have_posts()) : $products->the_post(); ?>
+                <?php wc_get_template_part('content', 'product'); ?>
+            <?php endwhile; ?>
+
+        </ul>
+
+        <div class="products-loader" hidden>
+            <span class="loading-dots" aria-label="Загрузка">
+                <span></span>
+                <span></span>
+                <span></span>
+            </span>
+        </div>
+
+        <div class="products-load-more-trigger" aria-hidden="true"></div>
+    <?php
+
+        echo '</div>';
+        echo '</div>';
+    } else {
+        echo '<div class="empty-wl"><p>Здесь пока нет товаров ...</p></div>';
+    }
+
+    wp_reset_postdata();
+
+    echo '</div>';
 } elseif (is_product_taxonomy()) {
     ?>
     <section class="page-title-block">

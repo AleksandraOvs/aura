@@ -30,8 +30,12 @@ class Supplier_Product_Meta
             return;
         }
 
-        if ($supplier === 'maytoni') {
-            $this->update_maytoni($product, $product_data);
+        if (in_array($supplier, ['maytoni', 'lightstar'], true)) {
+            $this->update_supplier_documents(
+                $product,
+                $product_data,
+                $supplier
+            );
         }
     }
 
@@ -70,9 +74,10 @@ class Supplier_Product_Meta
     }
 
 
-    private function update_maytoni(
+    private function update_supplier_documents(
         WC_Product $product,
-        Product_Data $product_data
+        Product_Data $product_data,
+        $supplier
     ) {
         $product_id = $product->get_id();
 
@@ -144,8 +149,8 @@ class Supplier_Product_Meta
             }
         }
 
-        $start_marker = '<!-- supplier-importer:maytoni-documents:start -->';
-        $end_marker = '<!-- supplier-importer:maytoni-documents:end -->';
+        $start_marker = '<!-- supplier-importer:' . $supplier . '-documents:start -->';
+        $end_marker = '<!-- supplier-importer:' . $supplier . '-documents:end -->';
 
         $short_description = $product->get_short_description('edit');
 
