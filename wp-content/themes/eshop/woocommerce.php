@@ -24,6 +24,9 @@ do_action('woocommerce_before_main_content');
 ?>
 
 <?php //get_template_part('template-parts/page-header') 
+$post_status = current_user_can('manage_woocommerce')
+    ? ['publish', 'draft']
+    : ['publish'];
 ?>
 <?php
 if (is_shop()) {
@@ -123,7 +126,7 @@ if (is_shop()) {
 
         $products = new WP_Query([
             'post_type'      => 'product',
-            'post_status'    => 'publish',
+            'post_status' => $post_status,
             'posts_per_page' => 18,
             'paged'          => 1,
             'orderby'        => 'menu_order',
@@ -195,7 +198,7 @@ if (is_shop()) {
 
     $args = [
         'post_type'      => 'product',
-        'post_status'    => 'publish',
+        'post_status' => $post_status,
         'posts_per_page' => 18,
         'paged'          => 1,
         'orderby'        => 'menu_order',
@@ -304,7 +307,7 @@ if (is_shop()) {
     // Показываем товары текущей категории
     $args = [
         'post_type'      => 'product',
-        'post_status'    => 'publish',
+        'post_status' => $post_status,
         'posts_per_page' => 18,
         'paged'          => 1,
         'orderby'        => 'menu_order',

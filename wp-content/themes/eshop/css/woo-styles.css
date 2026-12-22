@@ -82,7 +82,6 @@ li.product h2.woocommerce-loop-product__title {
     justify-content: flex-start;
 }
 
-
 .product-quantity .quantity {
     max-width: calc(100% - 80px);
     border-top: 1px solid var(--theme-color-grey);
@@ -94,7 +93,6 @@ li.product h2.woocommerce-loop-product__title {
     justify-content: center;
     text-align: center;
 }
-
 
 .product-quantity button.quantity-minus,
 .product-quantity button.quantity-plus {
@@ -414,6 +412,21 @@ li.product h2.woocommerce-loop-product__title {
 .woocommerce-page .auth-tabs__panel form .form-row label {
     margin: 0;
 }
+
+li.product.status-draft {
+    opacity: .5;
+    position: relative;
+}
+
+li.product.status-draft:after {
+    content: 'скрыто от пользователя';
+    font-size: 12px;
+    position: absolute;
+    top: 5px;
+    width: 100%;
+    text-align: center;
+}
+
 
 /*NOTIFICATIONS */
 
