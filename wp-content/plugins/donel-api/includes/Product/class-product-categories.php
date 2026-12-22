@@ -146,7 +146,8 @@ class Product_Categories
             return $response;
         }
 
-        $parts = $response['data'] ?? null;
+        $parts = $response['data']['parts']
+            ?? $response['data'];
 
         if (!is_array($parts)) {
             return new \WP_Error(
@@ -399,9 +400,8 @@ class Product_Categories
 
         // Основная идентификация — GUID категории Donel.
         // Если GUID отсутствует, используем полный путь.
-        $identity = $outer_key !== ''
-            ? 'outer:' . strtolower($outer_key)
-            : 'path:' . $path_json;
+        $identity = 'outer:' . strtolower($outer_key)
+            . '|path:' . $path_json;
 
         $mapping_key = self::CATEGORY_MAPPING_PREFIX . md5(
             strtolower($brand_guid) . '|' . $identity
