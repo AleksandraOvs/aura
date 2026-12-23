@@ -114,7 +114,9 @@ uasort($series_data, function ($a, $b) {
 });
 
 /*
- * Получаем ВСЕ категории WooCommerce.
+ * Получаем все категории WooCommerce.
+ * Фильтрация категорий будет выполняться отдельно
+ * для каждой серии при построении дерева.
  */
 
 $all_categories = get_terms([
@@ -133,10 +135,12 @@ if (!is_wp_error($all_categories)) {
 }
 
 /*
- * Рекурсивный вывод полного дерева категорий.
+ * Рекурсивный вывод категорий выбранной серии.
  *
- * Количество включает товары выбранной серии
- * в текущей категории и всех её подкатегориях.
+ * Показываем категорию, только если в ней или
+ * в её подкатегориях есть товары этой серии.
+ *
+ * Родительские категории сохраняются в дереве.
  */
 
 $render_categories = function ($parent_id, $series_products) use (
@@ -157,16 +161,16 @@ $render_categories = function ($parent_id, $series_products) use (
 
         $category_id = (int) $category->term_id;
 
-        // Товары непосредственно в категории.
+        // Товары выбранной серии непосредственно в категории.
         $product_ids = $series_products[$category_id] ?? [];
 
-        // Рекурсивно получаем подкатегории.
+        // Получаем подкатегории с товарами этой серии.
         $children = $render_categories(
             $category_id,
             $series_products
         );
 
-        // Товары категории вместе со всеми потомками.
+        // Объединяем товары текущей категории и потомков.
         $category_product_ids = array_unique(array_merge(
             $product_ids,
             $children['count']
@@ -174,7 +178,11 @@ $render_categories = function ($parent_id, $series_products) use (
 
         $count = count($category_product_ids);
 
-        // Ссылка на архив категории.
+        // Не показываем категории без товаров этой серии.
+        if ($count === 0) {
+            continue;
+        }
+
         $category_link = get_term_link($category);
 
         $html .= '<div class="donel-category">';
@@ -345,22 +353,20 @@ $render_categories = function ($parent_id, $series_products) use (
         font-weight: 400;
     }
 
-    .donel-category>.donel-category {
-        margin-left: 15px;
-    }
-
     .donel-panel>.donel-category {
         padding-left: 0;
     }
 
     @media (max-width: 600px) {
+
         .donel-tabs__button {
             padding: 10px 12px;
         }
 
-        .donel-category .donel-category {
-            margin-left: 12px;
+        .donel-category {
+            padding-left: 12px;
         }
+
     }
 </style>
 
