@@ -219,78 +219,85 @@ $render_categories = function ($parent_id, $series_products) use (
 
 ?>
 
-<main class="donel-catalog">
+<section class="page-title-block">
+    <div class="fixed-container">
+        <?php site_breadcrumbs() ?>
+        <main class="donel-catalog">
 
-    <div class="donel-catalog__inner">
+            <div class="donel-catalog__inner">
 
-        <h1><?php the_title(); ?></h1>
+                <h1 class="page-title" data-scroll-animation="fade-down">
+                    <?= the_title() ?>
+                </h1>
 
-        <?php if ($series_data) : ?>
+                <?php if ($series_data) : ?>
 
-            <div class="donel-tabs" role="tablist">
+                    <div class="donel-tabs" role="tablist">
 
-                <?php $index = 0; ?>
+                        <?php $index = 0; ?>
 
-                <?php foreach ($series_data as $series_id => $series) : ?>
+                        <?php foreach ($series_data as $series_id => $series) : ?>
 
-                    <button
-                        class="donel-tabs__button <?php echo $index === 0 ? 'is-active' : ''; ?>"
-                        type="button"
-                        role="tab"
-                        id="donel-tab-<?php echo esc_attr($series_id); ?>"
-                        aria-controls="donel-panel-<?php echo esc_attr($series_id); ?>"
-                        aria-selected="<?php echo $index === 0 ? 'true' : 'false'; ?>"
-                        data-donel-tab="<?php echo esc_attr($series_id); ?>">
+                            <button
+                                class="donel-tabs__button <?php echo $index === 0 ? 'is-active' : ''; ?>"
+                                type="button"
+                                role="tab"
+                                id="donel-tab-<?php echo esc_attr($series_id); ?>"
+                                aria-controls="donel-panel-<?php echo esc_attr($series_id); ?>"
+                                aria-selected="<?php echo $index === 0 ? 'true' : 'false'; ?>"
+                                data-donel-tab="<?php echo esc_attr($series_id); ?>">
 
-                        <?php echo esc_html($series['name']); ?>
+                                <?php echo esc_html($series['name']); ?>
 
-                    </button>
+                            </button>
 
-                    <?php $index++; ?>
+                            <?php $index++; ?>
 
-                <?php endforeach; ?>
-
-            </div>
-
-            <div class="donel-panels">
-
-                <?php $index = 0; ?>
-
-                <?php foreach ($series_data as $series_id => $series) : ?>
-
-                    <div
-                        class="donel-panel"
-                        id="donel-panel-<?php echo esc_attr($series_id); ?>"
-                        role="tabpanel"
-                        aria-labelledby="donel-tab-<?php echo esc_attr($series_id); ?>"
-                        <?php echo $index === 0 ? '' : 'hidden'; ?>>
-
-                        <?php
-                        $categories = $render_categories(
-                            0,
-                            $series['products']
-                        );
-
-                        echo $categories['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                        ?>
+                        <?php endforeach; ?>
 
                     </div>
 
-                    <?php $index++; ?>
+                    <div class="donel-panels">
 
-                <?php endforeach; ?>
+                        <?php $index = 0; ?>
+
+                        <?php foreach ($series_data as $series_id => $series) : ?>
+
+                            <div
+                                class="donel-panel"
+                                id="donel-panel-<?php echo esc_attr($series_id); ?>"
+                                role="tabpanel"
+                                aria-labelledby="donel-tab-<?php echo esc_attr($series_id); ?>"
+                                <?php echo $index === 0 ? '' : 'hidden'; ?>>
+
+                                <?php
+                                $categories = $render_categories(
+                                    0,
+                                    $series['products']
+                                );
+
+                                echo $categories['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                                ?>
+
+                            </div>
+
+                            <?php $index++; ?>
+
+                        <?php endforeach; ?>
+
+                    </div>
+
+                <?php else : ?>
+
+                    <p>Товары Donel и Donolux не найдены.</p>
+
+                <?php endif; ?>
 
             </div>
 
-        <?php else : ?>
-
-            <p>Товары Donel и Donolux не найдены.</p>
-
-        <?php endif; ?>
-
+        </main>
     </div>
-
-</main>
+</section>
 
 <style>
     .donel-catalog {
