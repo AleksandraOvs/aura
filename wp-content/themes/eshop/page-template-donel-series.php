@@ -142,82 +142,62 @@ $render_categories = function ($parent_id, $series_products) use (
     $categories_by_parent
 ) {
     if (empty($categories_by_parent[$parent_id])) {
-        return '';
+        return [
+            'html'  => '',
+            'count' => [],
+        ];
     }
 
     $html = '';
+    $all_product_ids = [];
 
     foreach ($categories_by_parent[$parent_id] as $category) {
 
         $category_id = (int) $category->term_id;
 
-        $products_html = '';
-
+        // Товары, назначенные непосредственно этой категории.
         $product_ids = $series_products[$category_id] ?? [];
 
-        if ($product_ids) {
-
-            $products_html .= '<div class="donel-products">';
-
-            foreach (array_unique($product_ids) as $product_id) {
-
-                $product = wc_get_product($product_id);
-
-                if (!$product) {
-                    continue;
-                }
-
-                $products_html .= '<article class="donel-product">';
-
-                $products_html .= '<a class="donel-product__image" href="' .
-                    esc_url($product->get_permalink()) . '">';
-
-                $products_html .= $product->get_image('woocommerce_thumbnail');
-
-                $products_html .= '</a>';
-
-                $products_html .= '<a class="donel-product__title" href="' .
-                    esc_url($product->get_permalink()) . '">';
-
-                $products_html .= esc_html($product->get_name());
-
-                $products_html .= '</a>';
-
-                if ($product->get_sku()) {
-                    $products_html .= '<div class="donel-product__sku">Артикул: ' .
-                        esc_html($product->get_sku()) .
-                        '</div>';
-                }
-
-                $products_html .= '</article>';
-            }
-
-            $products_html .= '</div>';
-        }
-
-        $children_html = $render_categories(
+        // Вложенные категории.
+        $children = $render_categories(
             $category_id,
             $series_products
         );
 
+        // Объединяем товары категории и всех её потомков.
+        $category_product_ids = array_unique(array_merge(
+            $product_ids,
+            $children['count']
+        ));
+
+        $count = count($category_product_ids);
+
         // Не выводим пустые категории.
-        if ($products_html === '' && $children_html === '') {
+        if ($count === 0) {
             continue;
         }
 
-        $html .= '<section class="donel-category">';
+        $all_product_ids = array_merge(
+            $all_product_ids,
+            $category_product_ids
+        );
 
-        $html .= '<h3 class="donel-category__title">' .
-            esc_html($category->name) .
-            '</h3>';
+        $html .= '<div class="donel-category">';
 
-        $html .= $products_html;
-        $html .= $children_html;
+        $html .= '<div class="donel-category__title">';
+        $html .= esc_html($category->name);
+        $html .= ' <span>(' . $count . ')</span>';
+        $html .= '</div>';
 
-        $html .= '</section>';
+        $html .= $children['html'];
+
+        $html .= '</div>';
     }
 
-    return $html;
+    return [
+        'html'  => $html,
+        'count' => array_unique($all_product_ids),
+    ];
 };
 ?>
 
@@ -264,43 +244,14 @@ $render_categories = function ($parent_id, $series_products) use (
                         role="tabpanel"
                         aria-labelledby="donel-tab-<?php echo esc_attr($series_id); ?>"
                         <?php echo $index === 0 ? '' : 'hidden'; ?>>
-
-                        <?php if (!empty($series['products'][0])) : ?>
-
-                            <section class="donel-category">
-                                <h3 class="donel-category__title">Без категории</h3>
-
-                                <div class="donel-products">
-                                    <?php foreach (array_unique($series['products'][0]) as $product_id) :
-                                        $product = wc_get_product($product_id);
-                                        if (!$product) continue;
-                                    ?>
-                                        <article class="donel-product">
-                                            <a class="donel-product__image" href="<?php echo esc_url($product->get_permalink()); ?>">
-                                                <?php echo $product->get_image('woocommerce_thumbnail'); ?>
-                                            </a>
-                                            <a class="donel-product__title" href="<?php echo esc_url($product->get_permalink()); ?>">
-                                                <?php echo esc_html($product->get_name()); ?>
-                                            </a>
-                                            <?php if ($product->get_sku()) : ?>
-                                                <div class="donel-product__sku">
-                                                    Артикул: <?php echo esc_html($product->get_sku()); ?>
-                                                </div>
-                                            <?php endif; ?>
-                                        </article>
-                                    <?php endforeach; ?>
-                                </div>
-                            </section>
-
-                        <?php endif; ?>
-
                         <?php
-                        echo $render_categories(
+                        $categories = $render_categories(
                             0,
                             $series['products']
                         );
-                        ?>
 
+                        echo $categories['html'];
+                        ?>
                     </div>
 
                     <?php $index++; ?>
@@ -357,17 +308,26 @@ $render_categories = function ($parent_id, $series_products) use (
     }
 
     .donel-category {
-        margin: 30px 0;
+        margin: 12px 0;
+        padding-left: 20px;
     }
 
     .donel-category__title {
-        margin: 20px 0 15px;
-        padding-bottom: 10px;
-        border-bottom: 1px solid #eee;
+        padding: 8px 0;
+        font-weight: 500;
     }
 
-    .donel-category .donel-category {
-        margin-left: 25px;
+    .donel-category__title span {
+        color: #888;
+        font-weight: 400;
+    }
+
+    .donel-category>.donel-category {
+        margin-left: 15px;
+    }
+
+    .donel-panel>.donel-category {
+        padding-left: 0;
     }
 
     .donel-products {
