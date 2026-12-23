@@ -224,11 +224,11 @@ $render_categories = function ($parent_id, $series_products) use (
         <?php site_breadcrumbs() ?>
         <main class="donel-catalog">
 
-            <div class="donel-catalog__inner">
 
-                <h1 class="page-title" data-scroll-animation="fade-down">
-                    <?= the_title() ?>
-                </h1>
+            <h1 class="page-title" data-scroll-animation="fade-down">
+                <?= the_title() ?>
+            </h1>
+            <div class="donel-catalog__inner">
 
                 <?php if ($series_data) : ?>
 
@@ -305,16 +305,19 @@ $render_categories = function ($parent_id, $series_products) use (
     }
 
     .donel-catalog__inner {
-        width: min(1200px, calc(100% - 30px));
+        width: 100%;
         margin: 0 auto;
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 2em;
     }
 
     .donel-tabs {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 3px;
         margin: 25px 0;
-        border-bottom: 1px solid #ddd;
+        flex-direction: column;
     }
 
     .donel-tabs__button {
