@@ -8,14 +8,32 @@ defined('ABSPATH') || exit;
 
 get_header();
 
-$brand = get_term_by('slug', 'donel', 'product_brand');
+/*
+ * Получаем бренды Donel и Donolux.
+ */
+
+$brands = get_terms([
+    'taxonomy'   => 'product_brand',
+    'slug'       => ['donel', 'donolux'],
+    'hide_empty' => false,
+]);
+
+$brand_ids = [];
+
+if (!is_wp_error($brands)) {
+    $brand_ids = wp_list_pluck($brands, 'term_id');
+}
+
+/*
+ * Получаем товары обоих брендов.
+ */
 
 $products = [];
 
-if ($brand && !is_wp_error($brand)) {
+if ($brand_ids) {
     $products = get_posts([
         'post_type'      => 'product',
-        'post_status' => ['publish', 'draft'],
+        'post_status'    => ['publish', 'draft'],
         'posts_per_page' => -1,
         'fields'         => 'ids',
         'orderby'        => 'title',
@@ -24,7 +42,8 @@ if ($brand && !is_wp_error($brand)) {
             [
                 'taxonomy' => 'product_brand',
                 'field'    => 'term_id',
-                'terms'    => $brand->term_id,
+                'terms'    => $brand_ids,
+                'operator' => 'IN',
             ],
         ],
     ]);
@@ -35,7 +54,6 @@ if ($brand && !is_wp_error($brand)) {
  */
 
 $series_data = [];
-$used_categories = [];
 
 foreach ($products as $product_id) {
 
@@ -78,63 +96,47 @@ foreach ($products as $product_id) {
             ];
         }
 
-        if (empty($category_terms)) {
-            $series_data[$series_id]['products'][0][] = $product_id;
-            continue;
-        }
-
         foreach ($category_terms as $category) {
 
             $category_id = (int) $category->term_id;
 
             $series_data[$series_id]['products'][$category_id][] = $product_id;
-
-            $used_categories[$category_id] = true;
-
-            // Добавляем родителей категории, чтобы сохранить дерево.
-            $ancestors = get_ancestors(
-                $category_id,
-                'product_cat',
-                'taxonomy'
-            );
-
-            foreach ($ancestors as $ancestor_id) {
-                $used_categories[$ancestor_id] = true;
-            }
         }
     }
 }
+
+/*
+ * Сортируем серии по названию.
+ */
 
 uasort($series_data, function ($a, $b) {
     return strnatcasecmp($a['name'], $b['name']);
 });
 
 /*
- * Получаем дерево категорий.
+ * Получаем ВСЕ категории WooCommerce.
  */
 
 $all_categories = get_terms([
     'taxonomy'   => 'product_cat',
     'hide_empty' => false,
+    'orderby'    => 'name',
+    'order'      => 'ASC',
 ]);
 
 $categories_by_parent = [];
 
 if (!is_wp_error($all_categories)) {
     foreach ($all_categories as $category) {
-
-        $category_id = (int) $category->term_id;
-
-        if (!isset($used_categories[$category_id])) {
-            continue;
-        }
-
-        $categories_by_parent[$category->parent][] = $category;
+        $categories_by_parent[(int) $category->parent][] = $category;
     }
 }
 
 /*
- * Рекурсивный вывод категорий и товаров.
+ * Рекурсивный вывод полного дерева категорий.
+ *
+ * Количество включает товары выбранной серии
+ * в текущей категории и всех её подкатегориях.
  */
 
 $render_categories = function ($parent_id, $series_products) use (
@@ -155,16 +157,16 @@ $render_categories = function ($parent_id, $series_products) use (
 
         $category_id = (int) $category->term_id;
 
-        // Товары, назначенные непосредственно этой категории.
+        // Товары непосредственно в категории.
         $product_ids = $series_products[$category_id] ?? [];
 
-        // Вложенные категории.
+        // Рекурсивно получаем подкатегории.
         $children = $render_categories(
             $category_id,
             $series_products
         );
 
-        // Объединяем товары категории и всех её потомков.
+        // Товары категории вместе со всеми потомками.
         $category_product_ids = array_unique(array_merge(
             $product_ids,
             $children['count']
@@ -172,26 +174,33 @@ $render_categories = function ($parent_id, $series_products) use (
 
         $count = count($category_product_ids);
 
-        // Не выводим пустые категории.
-        if ($count === 0) {
-            continue;
-        }
-
-        $all_product_ids = array_merge(
-            $all_product_ids,
-            $category_product_ids
-        );
+        // Ссылка на архив категории.
+        $category_link = get_term_link($category);
 
         $html .= '<div class="donel-category">';
 
         $html .= '<div class="donel-category__title">';
-        $html .= esc_html($category->name);
+
+        if (!is_wp_error($category_link)) {
+            $html .= '<a href="' . esc_url($category_link) . '">';
+            $html .= esc_html($category->name);
+            $html .= '</a>';
+        } else {
+            $html .= esc_html($category->name);
+        }
+
         $html .= ' <span>(' . $count . ')</span>';
+
         $html .= '</div>';
 
         $html .= $children['html'];
 
         $html .= '</div>';
+
+        $all_product_ids = array_merge(
+            $all_product_ids,
+            $category_product_ids
+        );
     }
 
     return [
@@ -199,6 +208,7 @@ $render_categories = function ($parent_id, $series_products) use (
         'count' => array_unique($all_product_ids),
     ];
 };
+
 ?>
 
 <main class="donel-catalog">
@@ -223,7 +233,9 @@ $render_categories = function ($parent_id, $series_products) use (
                         aria-controls="donel-panel-<?php echo esc_attr($series_id); ?>"
                         aria-selected="<?php echo $index === 0 ? 'true' : 'false'; ?>"
                         data-donel-tab="<?php echo esc_attr($series_id); ?>">
+
                         <?php echo esc_html($series['name']); ?>
+
                     </button>
 
                     <?php $index++; ?>
@@ -244,14 +256,16 @@ $render_categories = function ($parent_id, $series_products) use (
                         role="tabpanel"
                         aria-labelledby="donel-tab-<?php echo esc_attr($series_id); ?>"
                         <?php echo $index === 0 ? '' : 'hidden'; ?>>
+
                         <?php
                         $categories = $render_categories(
                             0,
                             $series['products']
                         );
 
-                        echo $categories['html'];
+                        echo $categories['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                         ?>
+
                     </div>
 
                     <?php $index++; ?>
@@ -262,7 +276,7 @@ $render_categories = function ($parent_id, $series_products) use (
 
         <?php else : ?>
 
-            <p>Товары Donel не найдены.</p>
+            <p>Товары Donel и Donolux не найдены.</p>
 
         <?php endif; ?>
 
@@ -317,6 +331,15 @@ $render_categories = function ($parent_id, $series_products) use (
         font-weight: 500;
     }
 
+    .donel-category__title a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    .donel-category__title a:hover {
+        color: #614881;
+    }
+
     .donel-category__title span {
         color: #888;
         font-weight: 400;
@@ -328,39 +351,6 @@ $render_categories = function ($parent_id, $series_products) use (
 
     .donel-panel>.donel-category {
         padding-left: 0;
-    }
-
-    .donel-products {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-        gap: 20px;
-    }
-
-    .donel-product {
-        min-width: 0;
-    }
-
-    .donel-product__image {
-        display: block;
-        margin-bottom: 10px;
-    }
-
-    .donel-product__image img {
-        display: block;
-        width: 100%;
-        height: auto;
-    }
-
-    .donel-product__title {
-        display: block;
-        color: inherit;
-        text-decoration: none;
-    }
-
-    .donel-product__sku {
-        margin-top: 6px;
-        color: #777;
-        font-size: 13px;
     }
 
     @media (max-width: 600px) {
@@ -402,6 +392,7 @@ $render_categories = function ($parent_id, $series_products) use (
                 if (panel) {
                     panel.hidden = false;
                 }
+
             });
 
         });
