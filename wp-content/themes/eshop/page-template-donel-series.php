@@ -15,7 +15,7 @@ $products = [];
 if ($brand && !is_wp_error($brand)) {
     $products = get_posts([
         'post_type'      => 'product',
-        'post_status'    => 'publish',
+        'post_status' => ['publish', 'draft'],
         'posts_per_page' => -1,
         'fields'         => 'ids',
         'orderby'        => 'title',
