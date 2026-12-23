@@ -11,6 +11,7 @@ class Product_Taxonomies
     public function init(): void
     {
         add_action('init', [$this, 'register_taxonomies'], 20);
+        add_action('admin_head-edit.php', [$this, 'style_series_column']);
     }
 
     /**
@@ -51,5 +52,27 @@ class Product_Taxonomies
                 ],
             ]
         );
+    }
+
+    /**
+     * Настроить ширину колонки серий в списке товаров.
+     */
+    public function style_series_column(): void
+    {
+        $screen = get_current_screen();
+
+        if (!$screen || $screen->post_type !== 'product') {
+            return;
+        }
+?>
+        <style>
+            .column-taxonomy-product_series {
+                width: 80px;
+                min-width: 80px;
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
+        </style>
+<?php
     }
 }
